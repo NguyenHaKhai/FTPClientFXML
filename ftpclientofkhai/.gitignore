@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+
+# Maven
+target/
+
+# IntelliJ
+.idea/
+*.iml
+
+# VS Code
+.vscode/
+
+# Eclipse
+.project
+.classpath
+.settings/
+
+# NetBeans
+nbproject/private/
+
+# Java
+*.class
+*.log
+
+# JavaFX runtime artifacts
+hs_err_pid*
+replay_pid*
