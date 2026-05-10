@@ -1,0 +1,132 @@
+package com.ftpclient.fxml;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.Socket;
+import java.util.ArrayList;
+
+public class DataConnection {
+    private String host;
+	private int port;
+	private Socket dataSocket;
+	//private BufferedReader dataIn;
+	private BufferedInputStream dataIn;
+	private BufferedOutputStream dataOut;
+	
+	// constructor
+	DataConnection(String pasvRep) throws IOException{
+		if(pasvRep == null) {
+			throw new IOException("null string from passive respones. Check!");
+		}
+		// note that PASV reponses may differ based on FTP servers
+		// therefore we try to extract h1,h2,h3,h4,p1,p2 from the string
+		
+		// task: parse (127,0,0,1,248,177) given noises in the response
+		// step: find a digit, then start to count the comma
+		String result = null;
+		int commaCount = 0;
+		int startIdx = 0;
+		int endIdx = 0;
+		// search from the very last to the first, since documents mentioned it usually at the bottom
+		for(int i = pasvRep.length() -1; i >= 0; i--) {
+			if(Character.isDigit(pasvRep.charAt(i))) {
+//						System.out.println(pasvRep.charAt(i));
+				startIdx = i; // will slide down below
+				endIdx = i;
+				// now count the number of commas
+				while(startIdx >= 0) {
+					Character temp = pasvRep.charAt(startIdx);
+					if(temp == ',') commaCount++;
+					if(!Character.isDigit(temp) && temp != ',') break;
+					startIdx--;
+				}
+//						System.out.println(commaCount);
+//						System.out.println(Character.isDigit(pasvRep.charAt(++startIdx)));
+				// check if find a valid format h1,h2,h3,h4,p1,p2: 5 commas and the char at startIdx + 1 must be a digit
+				if(commaCount == 5 && Character.isDigit(pasvRep.charAt(++startIdx))) {
+					result = pasvRep.substring(startIdx, endIdx + 1);
+					break;
+				}
+				else {
+					commaCount = 0; // reset if not true
+					continue;
+				}
+			}
+		}
+		String[] parsed = result.split(",");
+			
+		
+		// get the host
+		String[] ip = new String[4];
+		System.arraycopy(parsed, 0, ip, 0, 4);
+		host = String.join(".", ip);
+		
+		// get the port
+		int len = parsed.length;
+		int p1 = Integer.parseInt(parsed[len-2]);
+		int p2 = Integer.parseInt(parsed[len-1]);
+		port = p1 * 256 + p2; // the last two indices
+	}
+	
+	public void connect() {
+		try {
+			// create the socket
+			dataSocket = new Socket(host, port);
+			dataSocket.setSoTimeout(5000);
+			
+            // 2. Set up input/output streams
+			dataIn = new BufferedInputStream(dataSocket.getInputStream());
+			dataOut = new BufferedOutputStream(dataSocket.getOutputStream());
+			
+			
+		} catch(IOException e) {
+			e.printStackTrace();
+		}
+	}
+	
+	public ArrayList<String> readAllText() throws IOException {
+		// Indirect (bridged) Decorating
+		BufferedReader dataListIn = new BufferedReader(new InputStreamReader(dataIn));
+		String file = dataListIn.readLine();
+		ArrayList<String> result = new ArrayList<String>();
+		while(file != null) {
+			System.out.println(file);
+			result.add(file);
+			
+			// move on to the next file
+			file = dataListIn.readLine();
+		}
+		return result;
+	}
+	
+	public byte[] readAllBytes() throws IOException {
+		ByteArrayOutputStream byteArr = new ByteArrayOutputStream();
+		int dataBytes = dataIn.read();
+		while(dataBytes != -1) {
+			byteArr.write(dataBytes);
+			dataBytes = dataIn.read();
+		}
+		byte[] result = byteArr.toByteArray();
+		byteArr.close();
+		return result;
+	}
+	
+	public void writeAllBytes(byte[] fileContents) throws IOException {
+		dataOut.write(fileContents, 0, fileContents.length);
+		dataOut.flush();
+	}
+	
+	public void disconnect() throws IOException {
+		dataOut.close();
+		dataIn.close();
+		dataSocket.close();
+
+		dataOut = null;
+		dataIn = null;
+		dataSocket = null;
+	}
+}
