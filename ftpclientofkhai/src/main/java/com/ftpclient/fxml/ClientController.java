@@ -86,9 +86,9 @@ public class ClientController implements Initializable {
     private ServerFile pickedServerFile = null;
     // handle client FS
     private File defaultRootFile;
-    // here you can change the default path for testing and fitting in your computer
+    // here you can CHANGE THE DEFAULT PATH for testing and fitting in your computer
     // String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
-    String defaultPath = "/Users/Me/Desktop/Khailambaitest/3rd_year/SS/CompNet2/project/FTPClientFXML/clientRoot";
+    String defaultPath = "/Users/Me/Desktop/Khailambaitest/3rd_year/SS/CompNet2/project/clientRoot";
 
     @FXML
     void connectServer(ActionEvent event) {
