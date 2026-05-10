@@ -20,7 +20,7 @@ import javafx.scene.control.TreeItem;
 import javafx.scene.control.TreeView;
 import javafx.scene.text.Text;
 
-public class ClientController implements Initializable {
+public class ClientController implements Initializable, LogListener {
 
     @FXML
     private TreeView<ClientFile> clientFiles;
@@ -106,7 +106,7 @@ public class ClientController implements Initializable {
 
             password = passwordEntered.getText().trim();
 
-            client = new ControlConnection(host, portNumber);
+            client = new ControlConnection(host, portNumber, this);
             client.connect();
 
             if (client.isConnected()) {
@@ -166,7 +166,7 @@ public class ClientController implements Initializable {
             serverFiles.setRoot(null);
             currentDir.setText("/");
             successfulConAndLog = false;
-            pickedClientFile = null;
+            // pickedClientFile = null;
             pickedServerFile = null;
         } else {
             appendText("Not connected");
@@ -413,14 +413,10 @@ public class ClientController implements Initializable {
         }
     }
 
-    private void appendText(String text) {
-        Platform.runLater(() -> logMess.appendText(text + "\n"));
-    }
-
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         // throw new UnsupportedOperationException("Unimplemented method 'initialize'");
-        System.out.println("Controller initialized");
+        appendText("Controller initialized");
 
         // here we only initial user file system, since we only get the server file system
         // when connected
@@ -656,5 +652,15 @@ public class ClientController implements Initializable {
             // continue;
         }
     }
+
+    private void appendText(String text) {
+        Platform.runLater(() -> logMess.appendText(text + "\n"));
+    }
+
+    @Override
+    public void onLog(String message) {
+        appendText(message);
+    }
+
 }
 

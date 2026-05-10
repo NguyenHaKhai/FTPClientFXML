@@ -8,9 +8,10 @@ public class FTPresponse {
 	// and therefore have to fill it step by step
 	private boolean completed;
 	private boolean multiline;
+	private LogListener listener;
 	
 	// constructor: where we parse the server's messages
-	FTPresponse(String rep){
+	FTPresponse(String rep, LogListener cc){
 		if(rep == null) { // null only happens when the server physically closes the connection
 			code = -1;
 			message = "nothing - connection lost";
@@ -30,6 +31,7 @@ public class FTPresponse {
 				multiline = false;
 			}
 		}
+		listener = cc;
 	}
 	
 	// getters
@@ -73,7 +75,7 @@ public class FTPresponse {
 	
 	public void addLine(String line) {
 		if(line == null) {
-			System.out.println("Null String. Check again!");
+			listener.onLog("Null String. Check again!");
 			return;
 		}
 		

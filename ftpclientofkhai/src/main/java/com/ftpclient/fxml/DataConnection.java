@@ -16,9 +16,10 @@ public class DataConnection {
 	//private BufferedReader dataIn;
 	private BufferedInputStream dataIn;
 	private BufferedOutputStream dataOut;
+	private LogListener listener;
 	
 	// constructor
-	DataConnection(String pasvRep) throws IOException{
+	DataConnection(String pasvRep, LogListener cc) throws IOException{
 		if(pasvRep == null) {
 			throw new IOException("null string from passive respones. Check!");
 		}
@@ -34,7 +35,7 @@ public class DataConnection {
 		// search from the very last to the first, since documents mentioned it usually at the bottom
 		for(int i = pasvRep.length() -1; i >= 0; i--) {
 			if(Character.isDigit(pasvRep.charAt(i))) {
-//						System.out.println(pasvRep.charAt(i));
+//						listener.onLog(pasvRep.charAt(i));
 				startIdx = i; // will slide down below
 				endIdx = i;
 				// now count the number of commas
@@ -44,8 +45,8 @@ public class DataConnection {
 					if(!Character.isDigit(temp) && temp != ',') break;
 					startIdx--;
 				}
-//						System.out.println(commaCount);
-//						System.out.println(Character.isDigit(pasvRep.charAt(++startIdx)));
+//						listener.onLog(commaCount);
+//						listener.onLog(Character.isDigit(pasvRep.charAt(++startIdx)));
 				// check if find a valid format h1,h2,h3,h4,p1,p2: 5 commas and the char at startIdx + 1 must be a digit
 				if(commaCount == 5 && Character.isDigit(pasvRep.charAt(++startIdx))) {
 					result = pasvRep.substring(startIdx, endIdx + 1);
@@ -53,7 +54,6 @@ public class DataConnection {
 				}
 				else {
 					commaCount = 0; // reset if not true
-					continue;
 				}
 			}
 		}
@@ -70,6 +70,8 @@ public class DataConnection {
 		int p1 = Integer.parseInt(parsed[len-2]);
 		int p2 = Integer.parseInt(parsed[len-1]);
 		port = p1 * 256 + p2; // the last two indices
+
+		listener = cc;
 	}
 	
 	public void connect() {
@@ -94,7 +96,7 @@ public class DataConnection {
 		String file = dataListIn.readLine();
 		ArrayList<String> result = new ArrayList<String>();
 		while(file != null) {
-			System.out.println(file);
+			listener.onLog(file);
 			result.add(file);
 			
 			// move on to the next file

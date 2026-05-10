@@ -15,12 +15,14 @@ public class ControlConnection {
 	private BufferedReader netIn;
 	private BufferedWriter netOut;
     private boolean isConnected;
+	private LogListener listener;
 	
 	// constructor
-	ControlConnection(String h, int p){
+	ControlConnection(String h, int p, LogListener cc){
 		host = h;
 		port = p;
         isConnected = false;
+		listener = cc;
 	}
 	
 	// return response upon sending
@@ -29,7 +31,7 @@ public class ControlConnection {
 		netOut.write(command + "\r\n");
 		netOut.flush();
 		
-		FTPresponse result = new FTPresponse(netIn.readLine());
+		FTPresponse result = new FTPresponse(netIn.readLine(), listener);
 		while(!result.isCompleted()) {
 			result.addLine(netIn.readLine());
 		}
@@ -49,26 +51,26 @@ public class ControlConnection {
 		netOut = new BufferedWriter(new OutputStreamWriter(controlSocket.getOutputStream()));
 		
 		String text = netIn.readLine();
-		FTPresponse welcome = new FTPresponse(text);
-		//System.out.println(text);
+		FTPresponse welcome = new FTPresponse(text, listener);
+		//listener.onLog(text);
 		while(!welcome.isCompleted()) {
-//				System.out.println(text);
+//				listener.onLog(text);
 			text = netIn.readLine();
 			welcome.addLine(text);
 		}
-		System.out.println(welcome.getMessage());
+		listener.onLog(welcome.getMessage());
 		isConnected = true;
-//			System.out.println(text);
+//			listener.onLog(text);
             
 	}
 	
 	public boolean login(String username, String password) throws IOException {
 		FTPresponse response = sendCommand("USER " + username);
 		
-		System.out.println(response.getMessage());
+		listener.onLog(response.getMessage());
 		if(response.isSuccess()) {
 			FTPresponse output = sendCommand("PASS " + password);
-			System.out.println(output.getMessage());
+			listener.onLog(output.getMessage());
 			if(output.isSuccess()) return true;
 		}
 		return false;
@@ -78,7 +80,7 @@ public class ControlConnection {
 			isConnected = false;
 
 			FTPresponse endRep = sendCommand("QUIT");
-			System.out.println(endRep.getMessage());
+			listener.onLog(endRep.getMessage());
 			netIn.close();
 			netOut.close();
 			controlSocket.close();
@@ -90,23 +92,23 @@ public class ControlConnection {
 	
 	public FTPresponse pwd() throws IOException {
 		return sendCommand("PWD");
-		// System.out.println(rep.getMessage());
+		// listener.onLog(rep.getMessage());
 	}
 	
 	public FTPresponse cwd(String path) throws IOException {
 		return sendCommand("CWD " + path);
-		// System.out.println(rep.getMessage());
+		// listener.onLog(rep.getMessage());
 	}
 	
 	private DataConnection enterPASVmode() throws IOException{
 		FTPresponse rep = sendCommand("PASV");
-		System.out.println(rep.getMessage());
-//		System.out.println(rep.getCode());
+		listener.onLog(rep.getMessage());
+//		listener.onLog(rep.getCode());
 		if(rep.getCode() == 227) {
-			return new DataConnection(rep.getMessage());
+			return new DataConnection(rep.getMessage(), listener);
 		}
 		else {
-			System.out.println(rep.getCode());
+			listener.onLog(Integer.toString(rep.getCode()));
 			throw new IOException("Null returned in enterPASVmode()!");
 		}
 	}
@@ -121,16 +123,16 @@ public class ControlConnection {
 //		else {
 //			seeList = sendCommand("LIST " + pathname);
 //		}
-		System.out.println(seeList.getCode()); // should be 150
+		listener.onLog(Integer.toString(seeList.getCode())); // should be 150
 		if(seeList.isSuccess()) {
 			ArrayList<String> result = dataCon.readAllText();
 			dataCon.disconnect();
-			FTPresponse finalRep = new FTPresponse(netIn.readLine());
-			System.out.println(finalRep.getCode()); // should be 226
+			FTPresponse finalRep = new FTPresponse(netIn.readLine(), listener);
+			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
 			return result;
 		}
 		else {
-			System.out.println(seeList.getMessage() + " -> Closing the data connection");
+			listener.onLog(seeList.getMessage() + " -> Closing the data connection");
 			dataCon.disconnect();
 			return null;
 		}
@@ -139,7 +141,7 @@ public class ControlConnection {
 	
 	private void setBinaryMode() throws IOException {
 		FTPresponse binaryRequest = sendCommand("TYPE I");
-		if(binaryRequest.isSuccess()) System.out.println("Successfully set to binary mode!");
+		if(binaryRequest.isSuccess()) listener.onLog("Successfully set to binary mode!");
 	}
 	
 	public byte[] get(String remoteFile) throws IOException{
@@ -147,27 +149,27 @@ public class ControlConnection {
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
 		FTPresponse downloadRep = sendCommand("RETR " + remoteFile);
-		System.out.println(downloadRep.getCode()); // should be 150 or 125
+		listener.onLog(Integer.toString(downloadRep.getCode())); // should be 150 or 125
 		if(downloadRep.isSuccess()) {
 			byte[] result = dataCon.readAllBytes();
-			FTPresponse finalRep = new FTPresponse(netIn.readLine());
-			System.out.println(finalRep.getCode()); // should be 226
+			FTPresponse finalRep = new FTPresponse(netIn.readLine(), listener);
+			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
 
 			// continue checking: because it can still accept a dir which is later declined
 			if(finalRep.isSuccess()) {
-//				System.out.println(Arrays.toString(result));
+//				listener.onLog(Arrays.toString(result));
 				dataCon.disconnect();
 						
 				return result;
 			}
 			else {
-				System.out.println(finalRep.getMessage() + " -> Closing the data connection");
+				listener.onLog(finalRep.getMessage() + " -> Closing the data connection");
 				dataCon.disconnect();
 				return null;
 			}
 		}
 		else {
-			System.out.println(downloadRep.getMessage() + " -> Closing the data connection");
+			listener.onLog(downloadRep.getMessage() + " -> Closing the data connection");
 			dataCon.disconnect();
 			return null;
 		}
@@ -180,54 +182,54 @@ public class ControlConnection {
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
 		FTPresponse uploadRep = sendCommand("STOR " + remoteFile);
-		System.out.println(uploadRep.getCode()); // should be 150 or 125
+		listener.onLog(Integer.toString(uploadRep.getCode())); // should be 150 or 125
 		if(uploadRep.isSuccess()) {
 			dataCon.writeAllBytes(data);
 			dataCon.disconnect();
-			FTPresponse finalRep = new FTPresponse(netIn.readLine());
-			System.out.println(finalRep.getCode()); // should be 226
-			System.out.println("Successfully upload the file to server!");
+			FTPresponse finalRep = new FTPresponse(netIn.readLine(), listener);
+			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
+			listener.onLog("Successfully upload the file to server!");
 		}
 		else {
-			System.out.println(uploadRep.getMessage() + " -> Closing the data connection");
+			listener.onLog(uploadRep.getMessage() + " -> Closing the data connection");
 			dataCon.disconnect();
 		}
 	}
 	
 	public void delete(String remoteFile) throws IOException{
 		FTPresponse rep = sendCommand("DELE " + remoteFile);
-		System.out.println(rep.getMessage());
+		listener.onLog(rep.getMessage());
 	}
 	
 	public void mkdir(String dirname) throws IOException{
 		FTPresponse rep = sendCommand("MKD " + dirname);
-		System.out.println(rep.getMessage());
+		listener.onLog(rep.getMessage());
 	}
 	
 	public void rmdir(String dirname) throws IOException{
 		FTPresponse rep = sendCommand("RMD " + dirname);
-		System.out.println(rep.getMessage());
+		listener.onLog(rep.getMessage());
 	}
 	
     public boolean isConnected(){
         return isConnected;
     }
 
-	// NLST command for UI
+	// ! NLST command for UI
 	public ArrayList<String> nlst(String pathname) throws IOException {
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
 		FTPresponse seeList = sendCommand("NLST " + pathname);;
-		System.out.println(seeList.getCode()); // should be 150
+		listener.onLog(Integer.toString(seeList.getCode())); // should be 150
 		if(seeList.isSuccess()) {
 			ArrayList<String> result = dataCon.readAllText();
 			dataCon.disconnect();
-			FTPresponse finalRep = new FTPresponse(netIn.readLine());
-			System.out.println(finalRep.getCode()); // should be 226
+			FTPresponse finalRep = new FTPresponse(netIn.readLine(), listener);
+			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
 			return result;
 		}
 		else {
-			System.out.println(seeList.getMessage() + " -> Closing the data connection");
+			listener.onLog(seeList.getMessage() + " -> Closing the data connection");
 			dataCon.disconnect();
 			return null;
 		}
@@ -239,16 +241,16 @@ public class ControlConnection {
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
 		FTPresponse seeList = sendCommand("MLSD " + pathname);;
-		System.out.println(seeList.getCode()); // should be 150
+		listener.onLog(Integer.toString(seeList.getCode())); // should be 150
 		if(seeList.isSuccess()) {
 			ArrayList<String> result = dataCon.readAllText();
 			dataCon.disconnect();
-			FTPresponse finalRep = new FTPresponse(netIn.readLine());
-			System.out.println(finalRep.getCode()); // should be 226
+			FTPresponse finalRep = new FTPresponse(netIn.readLine(), listener);
+			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
 			return result;
 		}
 		else {
-			System.out.println(seeList.getMessage() + " -> Closing the data connection");
+			listener.onLog(seeList.getMessage() + " -> Closing the data connection");
 			dataCon.disconnect();
 			return null;
 		}
