@@ -74,22 +74,16 @@ public class DataConnection {
 		listener = cc;
 	}
 	
-	public void connect() {
-		try {
-			// create the socket
-			dataSocket = new Socket(host, port);
-			dataSocket.setSoTimeout(5000);
-			
-            // 2. Set up input/output streams
-			dataIn = new BufferedInputStream(dataSocket.getInputStream());
-			dataOut = new BufferedOutputStream(dataSocket.getOutputStream());
-			
-			
-		} catch(IOException e) {
-			e.printStackTrace();
-		}
+	public void connect() throws IOException {
+		// create the socket
+		dataSocket = new Socket(host, port);
+		dataSocket.setSoTimeout(5000);
+		
+        // 2. Set up input/output streams
+		dataIn = new BufferedInputStream(dataSocket.getInputStream());
+		dataOut = new BufferedOutputStream(dataSocket.getOutputStream());
 	}
-	
+
 	public ArrayList<String> readAllText() throws IOException {
 		// Indirect (bridged) Decorating
 		BufferedReader dataListIn = new BufferedReader(new InputStreamReader(dataIn));
@@ -106,15 +100,14 @@ public class DataConnection {
 	}
 	
 	public byte[] readAllBytes() throws IOException {
-		ByteArrayOutputStream byteArr = new ByteArrayOutputStream();
-		int dataBytes = dataIn.read();
-		while(dataBytes != -1) {
-			byteArr.write(dataBytes);
-			dataBytes = dataIn.read();
+		try (ByteArrayOutputStream byteArr = new ByteArrayOutputStream()) {
+			byte[] buffer = new byte[8192];
+			int bytesRead;
+			while ((bytesRead = dataIn.read(buffer)) != -1) {
+				byteArr.write(buffer, 0, bytesRead);
+			}
+			return byteArr.toByteArray();
 		}
-		byte[] result = byteArr.toByteArray();
-		byteArr.close();
-		return result;
 	}
 	
 	public void writeAllBytes(byte[] fileContents) throws IOException {

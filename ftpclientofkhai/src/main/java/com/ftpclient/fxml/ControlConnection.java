@@ -152,19 +152,17 @@ public class ControlConnection {
 		listener.onLog(Integer.toString(downloadRep.getCode())); // should be 150 or 125
 		if(downloadRep.isSuccess()) {
 			byte[] result = dataCon.readAllBytes();
+			dataCon.disconnect();
 			FTPresponse finalRep = new FTPresponse(netIn.readLine(), listener);
 			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
 
 			// continue checking: because it can still accept a dir which is later declined
 			if(finalRep.isSuccess()) {
 //				listener.onLog(Arrays.toString(result));
-				dataCon.disconnect();
-						
 				return result;
 			}
 			else {
 				listener.onLog(finalRep.getMessage() + " -> Closing the data connection");
-				dataCon.disconnect();
 				return null;
 			}
 		}

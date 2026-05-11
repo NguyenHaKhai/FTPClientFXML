@@ -83,7 +83,7 @@ public class ClientController implements Initializable, LogListener {
     // here we should understand that dir is also a file(a special one)
     // so that we can use this to pass to delete and rmdir command
     private ClientFile pickedClientFile = null;
-    private ServerFile pickedServerFile = null;
+    private TreeItem<ServerFile> pickedServerFile = null;
     // handle client FS
     private File defaultRootFile;
     // here you can CHANGE THE DEFAULT PATH for testing and fitting in your computer
@@ -143,10 +143,10 @@ public class ClientController implements Initializable, LogListener {
     void deleteFile(ActionEvent event) {
         try {
             if(client != null && successfulConAndLog){
-                if(pickedServerFile != null && !pickedServerFile.isDirectory()){
-                    client.delete(pickedServerFile.getName());
+                if(pickedServerFile != null && !pickedServerFile.getValue().isDirectory()){
+                    client.delete(getFullPath(pickedServerFile));
                 }
-                else if(pickedServerFile.isDirectory()) appendText("Please pick a file or use Remove to remove the chosen directory!");
+                else if(pickedServerFile.getValue().isDirectory()) appendText("Please pick a file or use Remove to remove the chosen directory!");
                 else appendText("Click on a file in the server FS to select the one to delete!");
             }
             else{
@@ -181,7 +181,7 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 if(pickedServerFile != null){
-                    implementGet(pickedServerFile.getName());
+                    implementGet(getFullPath(pickedServerFile));
                 }
                 else appendText("Click on a file in the server FS to select the one to download!");
             }
@@ -197,10 +197,10 @@ public class ClientController implements Initializable, LogListener {
     void removeDir(ActionEvent event) {
         try {
             if(client != null && successfulConAndLog){
-                if(pickedServerFile != null && pickedServerFile.isDirectory()){
-                    client.rmdir(pickedServerFile.getName());
+                if(pickedServerFile != null && pickedServerFile.getValue().isDirectory()){
+                    client.rmdir(getFullPath(pickedServerFile));
                 }
-                else if(!pickedServerFile.isDirectory()) appendText("Please pick a dir or use Delete to delete the chosen file!");
+                else if(!pickedServerFile.getValue().isDirectory()) appendText("Please pick a dir or use Delete to delete the chosen file!");
                 else appendText("Click on a dir in the server FS to select the one to remove!");
             }
             else{
@@ -264,7 +264,16 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 if(pickedClientFile != null){
-                    implementPut(pickedClientFile.getFile().getName());
+                    String absolutePath = pickedClientFile.getFile().getPath();
+                    // EDGE case: root is selected
+                    if(absolutePath.equals(defaultPath)){
+                        appendText("Select other files. You likely picked the root");
+                    }
+                    // for example clientRoot/hi/te.txt -> parsedPath: hi/te.txt
+                    String parsedPath = absolutePath.substring(defaultPath.length() + 1);
+                    appendText(parsedPath);
+
+                    implementPut(parsedPath);
                 }
                 else appendText("Click on a file in the client FS to select the one to upload!");
             }
@@ -285,7 +294,7 @@ public class ClientController implements Initializable, LogListener {
                 return;
             }
 
-            String input = commandLineInput.getText().trim();
+            String input = commandLineInput.getText().trim(); // this means we dont allow white space at the end of files and folders
 
             if(input.equals("bye")) {
                 client.disconnect();
@@ -330,7 +339,7 @@ public class ClientController implements Initializable, LogListener {
             }
             else if(input.length() >= 4 && input.substring(0,3).equals("get")) {
                 if(input.charAt(3) == ' '){
-                    String fileName = input.substring(4).equals("") ? "default_name" : input.substring(4);
+                    String fileName = input.substring(4);
                     // byte[] fileBytes = client.get(fileName);
                     // // dir checking is handled at ControlConnection.java
                     // if(fileBytes == null) {
@@ -361,7 +370,7 @@ public class ClientController implements Initializable, LogListener {
             }
             else if(input.length() >= 4 && input.substring(0,3).equals("put")) {
                 if(input.charAt(3) == ' '){
-                    String fileName = input.substring(4).equals("") ? "default_name" : input.substring(4);
+                    String fileName = input.substring(4);
                     // File file = new File(defaultRootFile, fileName);
                     // if(file.exists()) {
                     //     // still need to handle if this is a dir name, not a file name
@@ -404,7 +413,9 @@ public class ClientController implements Initializable, LogListener {
                 if(input.charAt(6) == ' ') client.delete(input.substring(7));
                 else appendText("Invalid command!");
             }
-            else appendText("Invalid command!");
+            else {
+                appendText("not valid from begin");
+                appendText("Invalid command!");}
             commandLineInput.clear();
             
         } catch (IOException e) {
@@ -460,7 +471,7 @@ public class ClientController implements Initializable, LogListener {
         // do the same just like clientFiles
         serverFiles.getSelectionModel().selectedItemProperty().addListener((observed, oldVal, newVal) -> {
             if (newVal != null) {
-                pickedServerFile = newVal.getValue();
+                pickedServerFile = newVal;
                 appendText("Selected Server File saved: " + newVal.getValue());
             }
         });
@@ -594,10 +605,17 @@ public class ClientController implements Initializable, LogListener {
             // Move one level up
             current = current.getParent();
         }
-        return result;
+        return result.substring(0, result.length() - 1); // discard the trailing "/"
     }
 
+    // NOTE: fileName can be represented by the PATHNAME: not only its name
+    // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
     private void implementGet(String fileName) throws IOException{
+        if(fileName.endsWith("/")){
+            appendText("No trailing / please!");
+            return;
+        }
+        
         byte[] fileBytes = client.get(fileName);
         // dir checking is handled at ControlConnection.java
         if(fileBytes == null) {
@@ -605,12 +623,21 @@ public class ClientController implements Initializable, LogListener {
             commandLineInput.clear();
             return;
         }
-        String newName = fileName;
+        
+        // handle if it is a pathname
+        // in case a filename only: lastIdx returns -1 -> works normally
+        int lastIdx = fileName.lastIndexOf("/");
+        String newName = fileName.substring(lastIdx + 1);
+
         File file = new File(defaultRootFile, newName);
+        // appendText("go behind file!");
+        appendText(file.toString());
+
         // deals if the file name is already existed
         int counter = 2;
+        String coreName = newName;
         while(file.exists()) {
-            newName = counter + "-" + fileName;
+            newName = counter + "-" + coreName;
             file = new File(defaultRootFile, newName);
             counter++;
         }
@@ -624,7 +651,21 @@ public class ClientController implements Initializable, LogListener {
         appendText("File is successfully mounted at: " + defaultPath);
     }
 
+    // NOTE: fileName is represented by the PATHNAME: not only its name
     private void implementPut(String fileName) throws IOException{
+
+        // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
+        if(fileName.endsWith("/")){
+            appendText("No trailing / please!");
+            return;
+        }
+
+        boolean absolutePath = fileName.startsWith(defaultPath);
+        if(absolutePath){
+            appendText("Asolute path is not allowed. Usage: put [root's child]/.../...");
+            return;
+        }
+
         File file = new File(defaultRootFile, fileName);
         if(file.exists()) {
             // still need to handle if this is a dir name, not a file name
@@ -645,7 +686,8 @@ public class ClientController implements Initializable, LogListener {
                 fileContents = byteArr.toByteArray();
             }
             
-            client.put(fileName, fileContents);
+            // extract the last name only
+            client.put(file.getName(), fileContents);
         }
         else {
             appendText("File not existed. Try another file!");
