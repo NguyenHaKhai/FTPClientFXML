@@ -12,8 +12,9 @@ public class ServerFile {
         name = mlsdLine.substring(lastSemiColon + 2); // skip ; and the space
 
         // extract the type
-        // seek type=
-        int typePattern = mlsdLine.indexOf("type=");
+        // seek type= (for FileZilla), or Type= (for test.rebex.net), or maybe TYPE I dont know:(
+        String lowercaseMlsdLine = mlsdLine.toLowerCase();
+        int typePattern = lowercaseMlsdLine.indexOf("type=");
         int typeSemiColon = mlsdLine.indexOf(";", typePattern);
         type = mlsdLine.substring(typePattern + 5, typeSemiColon);       
     }

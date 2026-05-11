@@ -169,7 +169,7 @@ public class ControlConnection {
 			}
 		}
 		else {
-			listener.onLog(downloadRep.getMessage() + " -> Closing the data connection");
+			listener.onLog(downloadRep.getMessage() + " -> Closing the data connection. Not succeed at all!");
 			dataCon.disconnect();
 			return null;
 		}
