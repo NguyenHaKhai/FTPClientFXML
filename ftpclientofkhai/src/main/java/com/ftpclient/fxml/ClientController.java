@@ -271,7 +271,7 @@ public class ClientController implements Initializable, LogListener {
                     }
                     // for example clientRoot/hi/te.txt -> parsedPath: hi/te.txt
                     String parsedPath = absolutePath.substring(defaultPath.length() + 1);
-                    appendText(parsedPath);
+                    // appendText(parsedPath);
 
                     implementPut(parsedPath);
                 }
@@ -340,30 +340,6 @@ public class ClientController implements Initializable, LogListener {
             else if(input.length() >= 4 && input.substring(0,3).equals("get")) {
                 if(input.charAt(3) == ' '){
                     String fileName = input.substring(4);
-                    // byte[] fileBytes = client.get(fileName);
-                    // // dir checking is handled at ControlConnection.java
-                    // if(fileBytes == null) {
-                    //     appendText("File does not exist!");
-                    //     commandLineInput.clear();
-                    //     return;
-                    // }
-                    // String newName = fileName;
-                    // File file = new File(defaultRootFile, newName);
-                    // // deals if the file name is already existed
-                    // int counter = 2;
-                    // while(file.exists()) {
-                    //     newName = counter + "-" + fileName;
-                    //     file = new File(defaultRootFile, newName);
-                    //     counter++;
-                    // }
-                    
-                    // try (FileOutputStream fos = new FileOutputStream(file)) {
-                    //     fos.write(fileBytes);
-                    // }
-                    
-                    // // Show user the current dir
-                    // // String userDir = System.getProperty("user.dir");
-                    // appendText("File is successfully mounted at: " + defaultPath);
                     implementGet(fileName);
                 }
                 else appendText("Invalid command!");   
@@ -371,32 +347,6 @@ public class ClientController implements Initializable, LogListener {
             else if(input.length() >= 4 && input.substring(0,3).equals("put")) {
                 if(input.charAt(3) == ' '){
                     String fileName = input.substring(4);
-                    // File file = new File(defaultRootFile, fileName);
-                    // if(file.exists()) {
-                    //     // still need to handle if this is a dir name, not a file name
-                    //     if(file.isDirectory()){
-                    //         appendText("'" + fileName + "' is a directory. Please choose a file to upload.");
-                    //         commandLineInput.clear();
-                    //         return;
-                    //     }
-
-                    //     byte[] fileContents;
-                    //     try (FileInputStream fis = new FileInputStream(file)) {
-                    //         ByteArrayOutputStream byteArr = new ByteArrayOutputStream();
-                    //         int dataBytes = fis.read();
-                    //         while(dataBytes != -1) {
-                    //             byteArr.write(dataBytes);
-                    //             dataBytes = fis.read();
-                    //         }       
-                    //         fileContents = byteArr.toByteArray();
-                    //     }
-                        
-                    //     client.put(fileName, fileContents);
-                    // }
-                    // else {
-                    //     appendText("File not existed. Try another file!");
-                    //     // continue;
-                    // }
                     implementPut(fileName);
                 }
                 else appendText("Invalid command!");
@@ -468,7 +418,6 @@ public class ClientController implements Initializable, LogListener {
 
         // Move on to the server files
         // only create it when connected
-
         // do the same just like clientFiles
         serverFiles.getSelectionModel().selectedItemProperty().addListener((observed, oldVal, newVal) -> {
             if (newVal != null) {
@@ -493,10 +442,6 @@ public class ClientController implements Initializable, LogListener {
         root.addEventHandler(TreeItem.branchExpandedEvent(), (TreeItem.TreeModificationEvent<ClientFile> event) -> {
             // TreeItem<ClientFile> source = (TreeItem<ClientFile>) ((TreeItem.TreeModificationEvent<?>) event).getTreeItem(); 
             TreeItem<ClientFile> source = event.getTreeItem();
-            // avoid appendText executed multiple times for empty dirs(due to bubble up)
-            // if (event.getTreeItem() != root) {
-            //     return; 
-            // }
 
             if(source.getChildren().contains(null)){
                 ClientFile triggeredFileItem = source.getValue();
@@ -597,6 +542,7 @@ public class ClientController implements Initializable, LogListener {
             return textContainsDir.substring(openQuote, closeQuote + 1);
     }
 
+    // method to get the full path of the server side
     private String getFullPath(TreeItem<ServerFile> item) {
         String result = "";
         TreeItem<ServerFile> current = item;
@@ -631,7 +577,6 @@ public class ClientController implements Initializable, LogListener {
         String newName = fileName.substring(lastIdx + 1);
 
         File file = new File(defaultRootFile, newName);
-        // appendText("go behind file!");
         appendText(file.toString());
 
         // deals if the file name is already existed
@@ -658,16 +603,27 @@ public class ClientController implements Initializable, LogListener {
         // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
         if(fileName.endsWith("/")){
             appendText("No trailing / please!");
+            appendText("Usage: yourRoot/a/pickedFile -> put a/pickedFile");
             return;
         }
-
-        boolean absolutePath = fileName.startsWith(defaultPath);
-        if(absolutePath){
-            appendText("Asolute path is not allowed. Usage: put [root's child]/.../...");
-            return;
-        }
-
+        appendText(fileName);
         File file = new File(defaultRootFile, fileName);
+
+        // RULE: restrict the access of files to the defaultPath only: refused canonical paths
+        // Disclaimer: when you pass an absolute path to *fileName*. It may not behave correctly, even if it's within the chosen FS -> will be discussed in the report
+        // Usage: root/hihi/vang.txt -> put hihi/vang.txt to upload the file
+        String canonical = file.getCanonicalPath();
+        String root = defaultRootFile.getCanonicalPath();
+        String separator = File.separator;
+
+        if (!canonical.startsWith(root + separator)) {
+            appendText("Access denied: files must be inside the current root!");
+            appendText("Usage: yourRoot/a/pickedFile -> put a/pickedFile");
+            return;
+        }
+
+        appendText(canonical);
+
         if(file.exists()) {
             // still need to handle if this is a dir name, not a file name
             if(file.isDirectory()){
@@ -691,8 +647,8 @@ public class ClientController implements Initializable, LogListener {
             client.put(file.getName(), fileContents);
         }
         else {
-            appendText("File not existed. Try another file!");
-            // continue;
+            appendText("File not existed. Try another file! Also note that abosulute path may not be accepted");
+            appendText("Usage: yourRoot/a/pickedFile -> put a/pickedFile");
         }
     }
 
