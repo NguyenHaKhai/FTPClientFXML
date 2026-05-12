@@ -87,8 +87,7 @@ public class ClientController implements Initializable, LogListener {
     // handle client FS
     private File defaultRootFile;
     // here you can CHANGE THE DEFAULT PATH for testing and fitting in your computer
-    // String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
-    String defaultPath = "/Users/Me/Desktop/Khailambaitest/3rd_year/SS/CompNet2/project/clientRoot";
+    String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
 
     @FXML
     void connectServer(ActionEvent event) {
