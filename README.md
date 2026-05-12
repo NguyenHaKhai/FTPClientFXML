@@ -23,7 +23,7 @@ java --module-path path/to/your/javafx/lib --add-modules javafx.controls,javafx.
 ```
 * **NOTE:** JavaFX is required for this to work. You should download JavaFX 25.0.3 LTS [here](https://gluonhq.com/products/javafx/).
 
-### Run pom.xml
+### 2. Run pom.xml
 If you do not have JavaFX already installed, you can run the program as below:
 
 In the project folder, copy the **ABSOLUTE** path of pom.xml and run:
