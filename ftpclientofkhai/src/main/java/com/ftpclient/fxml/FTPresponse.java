@@ -14,7 +14,7 @@ public class FTPresponse {
 	FTPresponse(String rep, LogListener cc){
 		if(rep == null) { // null only happens when the server physically closes the connection
 			code = -1;
-			message = "nothing - connection lost";
+			message = "nothing - connection lost from the server";
 			completed = false;
 			multiline = false;
 		}
@@ -75,7 +75,8 @@ public class FTPresponse {
 	
 	public void addLine(String line) {
 		if(line == null) {
-			listener.onLog("Null String. Check again!");
+			listener.onLog("Null String when adding lines of server response. Check again! Likely the server cuts the connection!");
+			completed = true;
 			return;
 		}
 		

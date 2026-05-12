@@ -36,8 +36,10 @@ public class ControlConnection {
 			result.addLine(netIn.readLine());
 		}
 		return result;
-			
-
+	}
+		
+	public void setConnected(boolean state) {
+		isConnected = state;
 	}
 	
 	public void connect() throws IOException {
