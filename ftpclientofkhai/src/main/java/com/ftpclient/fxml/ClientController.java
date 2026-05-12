@@ -414,8 +414,9 @@ public class ClientController implements Initializable, LogListener {
                 else appendText("Invalid command!");
             }
             else {
-                appendText("not valid from begin");
-                appendText("Invalid command!");}
+                appendText("Not detect any potential commands!");
+                appendText("Invalid command!");
+            }
             commandLineInput.clear();
             
         } catch (IOException e) {
