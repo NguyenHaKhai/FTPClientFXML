@@ -46,7 +46,7 @@ public class ControlConnection {
 		
 		// create the socket
 		controlSocket = new Socket(host, port);
-		controlSocket.setSoTimeout(50000);;
+		controlSocket.setSoTimeout(50000);
 		
 		// Set up input/output streams
 		netIn = new BufferedReader(new InputStreamReader(controlSocket.getInputStream()));
@@ -68,8 +68,8 @@ public class ControlConnection {
 	
 	public boolean login(String username, String password) throws IOException {
 		FTPresponse response = sendCommand("USER " + username);
-		
 		listener.onLog(response.getMessage());
+
 		if(response.isSuccess()) {
 			FTPresponse output = sendCommand("PASS " + password);
 			listener.onLog(output.getMessage());
@@ -256,10 +256,5 @@ public class ControlConnection {
 		}
 		
 	}
-	
-//	public static void main(String[] args) {
-//		// TODO Auto-generated method stub
-//
-//	}
 }
 

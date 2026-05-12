@@ -7,7 +7,7 @@ public class FTPresponse {
 	// Here we treat the first line of a multiline response as incomplete
 	// and therefore have to fill it step by step
 	private boolean completed;
-	private boolean multiline;
+	private boolean multiline; // ! may be deprecated
 	private LogListener listener;
 	
 	// constructor: where we parse the server's messages
@@ -32,6 +32,8 @@ public class FTPresponse {
 			}
 		}
 		listener = cc;
+
+		//
 	}
 	
 	// getters
@@ -44,7 +46,7 @@ public class FTPresponse {
 	}
 	
 	// override the current response with the next one
-	// may be deprecated
+	// ! may be deprecated
 	public void nextResponse(String nextRep) {
 		code = Integer.parseInt(nextRep.substring(0,3));
 		message = nextRep.substring(3).trim();
@@ -64,6 +66,7 @@ public class FTPresponse {
 		return false;
 	}
 	
+	// ! just like the multiline field: may be deprecated
 	public boolean isMultiline() {
 		return multiline;
 	}
@@ -81,19 +84,14 @@ public class FTPresponse {
 		}
 		
 		// the end is defined as a code followed by a space
-		String testEnd = line.length() >= 4 ? line.substring(0,3) : "";
-		String codeStr = String.valueOf(code);
+		String testEnd = line.length() >= 4 ? line.substring(0,4) : "";
+		String codeStr = String.valueOf(code) + " "; // adding space to match the format in RFC959: 3 digits followed by SP
 		if(testEnd.equals(codeStr)) {
-			message = message + "\n" + line.substring(3).trim();
+			message = message + System.lineSeparator() + line.substring(3).trim();
 			completed = true;
 		}
 		else {
-			message = message + "\n" + line;
+			message = message + System.lineSeparator() + line;
 		}
 	}
-	
-//	public static void main(String[] args) {
-//		// TODO Auto-generated method stub
-//		
-//	}
 }
