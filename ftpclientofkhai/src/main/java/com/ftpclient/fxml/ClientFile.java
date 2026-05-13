@@ -17,7 +17,7 @@ public class ClientFile {
     public String toString() {
         String name = file.getName();
         if (name.isEmpty()) {
-            return file.getPath(); // deal with root drives like "C:\" or "/"
+            return file.getPath(); // deal with root drives like "/"
         }
         return name;
     }
