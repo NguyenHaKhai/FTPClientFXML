@@ -1,6 +1,6 @@
 package com.ftpclient.fxml;
 
-public class FTPresponse {
+public class FTPResponse {
     // The goal is to parse the code into smaller parts to handle them better
 	private int code;
 	private String message;
@@ -11,7 +11,7 @@ public class FTPresponse {
 	private LogListener listener;
 	
 	// constructor: where we parse the server's messages
-	FTPresponse(String rep, LogListener cc){
+	FTPResponse(String rep, LogListener cc){
 		if(rep == null) { // null only happens when the server physically closes the connection
 			code = -1;
 			message = "nothing - connection lost from the server";
