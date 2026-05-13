@@ -92,14 +92,16 @@ public class ControlConnection {
 			controlSocket = null;	
 	}
 	
-	public FTPresponse pwd() throws IOException {
-		return sendCommand("PWD");
+	public String pwd() throws IOException {
+		FTPresponse rep =  sendCommand("PWD");
 		// listener.onLog(rep.getMessage());
+		return rep.getMessage();
 	}
 	
-	public FTPresponse cwd(String path) throws IOException {
-		return sendCommand("CWD " + path);
+	public String cwd(String path) throws IOException {
+		FTPresponse rep = sendCommand("CWD " + path);
 		// listener.onLog(rep.getMessage());
+		return rep.getMessage();
 	}
 	
 	private DataConnection enterPASVmode() throws IOException{

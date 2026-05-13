@@ -302,8 +302,8 @@ public class ClientController implements Initializable, LogListener {
                 currentDir.setText("/");
             }
             else if(input.equals("pwd")) {
-                FTPresponse rep = client.pwd();
-                appendText(rep.getMessage());
+                String rep = client.pwd();
+                appendText(rep);
             }
             else if(input.length() >= 3 && input.substring(0,2).equals("ls")) {
                 if(input.charAt(2) == ' ') client.ls(input.substring(3));
@@ -328,8 +328,8 @@ public class ClientController implements Initializable, LogListener {
             }
             else if(input.length() >= 4 && input.substring(0,3).equals("cwd")) {
                 if(input.charAt(3) == ' ') {
-                    FTPresponse rep = client.cwd(input.substring(4));
-                    appendText(rep.getMessage());
+                    String rep = client.cwd(input.substring(4));
+                    appendText(rep);
                     
                     String extractedDir = getCurrentDir();
                     currentDir.setText(extractedDir);
@@ -533,8 +533,7 @@ public class ClientController implements Initializable, LogListener {
             // so we try to parse the directory-name
             // ": index 0
             // find the closing "
-            FTPresponse textContainsDirRep = client.pwd();
-            String textContainsDir = textContainsDirRep.getMessage();
+            String textContainsDir = client.pwd();
             int openQuote = 0;
             int closeQuote = 1;
             while(textContainsDir.charAt(closeQuote) != '"') closeQuote++;
