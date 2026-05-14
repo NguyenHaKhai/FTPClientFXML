@@ -483,11 +483,6 @@ public class ClientController implements Initializable, LogListener {
             // TreeItem<ServerFile> source = (TreeItem<ServerFile>) ((TreeItem.TreeModificationEvent<?>) event).getTreeItem(); 
             TreeItem<ServerFile> source = event.getTreeItem();
 
-            // // avoid appendText executed multiple times for empty dirs(due to bubble up)
-            // if (event.getTreeItem() != root) {
-            //     return; 
-            // }
-
             if(source.getChildren().contains(null)) {
                 ServerFile triggeredFileItem = source.getValue();
                 appendText("Fetching children from server for: " + triggeredFileItem + ". Collapse and Open again to see updated changes");
@@ -582,7 +577,16 @@ public class ClientController implements Initializable, LogListener {
         int counter = 2;
         String coreName = newName;
         while(file.exists()) {
-            newName = counter + "-" + coreName;
+            // reject hidden files
+            if(file.isHidden()){
+                appendText("Downloading hidden files is not allowed!");
+                return;
+            }
+            int lastPunktIdx = coreName.lastIndexOf(".");
+            if(lastPunktIdx != -1){
+                newName = coreName.substring(0, lastPunktIdx) + "(" + counter + ")" + coreName.substring(lastPunktIdx);
+            }
+            else newName = coreName + "(" + counter + ")";
             file = new File(defaultRootFile, newName);
             counter++;
         }
@@ -621,6 +625,11 @@ public class ClientController implements Initializable, LogListener {
             if(file.isDirectory()){
                 appendText("'" + fileName + "' is a directory. Please choose a file to upload.");
                 commandLineInput.clear();
+                return;
+            }
+
+            if(file.isHidden()){
+                appendText("Downloading hidden files is not allowed!");
                 return;
             }
 
