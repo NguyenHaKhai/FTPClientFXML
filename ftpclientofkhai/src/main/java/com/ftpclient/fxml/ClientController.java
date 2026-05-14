@@ -68,6 +68,9 @@ public class ClientController implements Initializable, LogListener {
     private TextField serverPort;
 
     @FXML
+    private TextField uploadFileName;
+
+    @FXML
     private Button uploadButton;
 
     @FXML
@@ -79,6 +82,7 @@ public class ClientController implements Initializable, LogListener {
     private String username;
     private String password;
     private String dirToCreate;
+    private String fileNametoUpload;
     private Boolean successfulConAndLog = false; // indicate the user successfully connect and log in
     // here we should understand that dir is also a file(a special one)
     // so that we can use this to pass to delete and rmdir command
@@ -189,7 +193,7 @@ public class ClientController implements Initializable, LogListener {
                 appendText("Not connected");
             }
         } catch (IOException e) {
-            appendText("Error with downloadButton");
+            appendText("Error with downloadButton: " + e.getMessage());
         }
     }
 
@@ -256,7 +260,19 @@ public class ClientController implements Initializable, LogListener {
             dirToCreate = "dir";
             newDir.setText(dirToCreate);
         }
-        appendText("Saved username: " + dirToCreate);
+        appendText("Saved dir name: " + dirToCreate);
+    }
+
+    @FXML
+    void saveNewFileNametoUpload(ActionEvent event) {
+        fileNametoUpload = uploadFileName.getText();
+        if (fileNametoUpload.isEmpty()) {
+            fileNametoUpload = "fileNametoUpload.txt";
+            uploadFileName.setText(fileNametoUpload);
+            appendText("File name must not be empty. Set to fileNametoUpload.txt by default!");
+            return;
+        }
+        appendText("Saved file name to upload: " + fileNametoUpload);
     }
 
     @FXML
@@ -264,16 +280,13 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 if(pickedClientFile != null){
-                    String absolutePath = pickedClientFile.getFile().getPath();
-                    // EDGE case: root is selected
-                    if(absolutePath.equals(defaultPath)){
-                        appendText("Select other files. You likely picked the root");
-                    }
-                    // for example clientRoot/hi/te.txt -> parsedPath: hi/te.txt
-                    String parsedPath = absolutePath.substring(defaultPath.length() + 1);
-                    // appendText(parsedPath);
+                    String currentDirFullResponse = getCurrentDir(); // Returns "/path/to/dir" with quotes
+                    
+                    fileNametoUpload = uploadFileName.getText();
+                    // Remove quotes and add the file name desired on the server side
+                    String absolutePathToUploadFile = currentDirFullResponse.replace("\"", "") + File.separator + fileNametoUpload;
 
-                    implementPut(parsedPath);
+                    implementPut(absolutePathToUploadFile);
                 }
                 else appendText("Click on a file in the client FS to select the one to upload!");
             }
@@ -281,7 +294,7 @@ public class ClientController implements Initializable, LogListener {
                 appendText("Not connected");
             }
         } catch (IOException e) {
-            appendText("Error with uploadButton");
+            appendText("Error with uploadButton: " + e.getMessage());
         }
     }
 
@@ -416,6 +429,7 @@ public class ClientController implements Initializable, LogListener {
             if (newVal != null) {
                 pickedClientFile = newVal.getValue();
                 appendText("Selected Client File saved: " + newVal.getValue());
+                uploadFileName.setText(pickedClientFile.toString());
             }
         });
 
@@ -648,6 +662,27 @@ public class ClientController implements Initializable, LogListener {
         // Show user the current dir
         // String userDir = System.getProperty("user.dir");
         appendText("File is successfully mounted at: " + defaultPath);
+
+        // TODO: update the client file when successfully mount a file
+        // check if the root is expanded -> only need to handle this if it's expanded
+        if(clientFiles.getRoot().isExpanded()){
+            appendText("Update in" + defaultPath + "!");
+            File[] subfiles = defaultRootFile.listFiles();
+            
+            // added check for empty array otw it will disappear the triangle!
+            if(subfiles != null && subfiles.length != 0){
+                // clear the dir first to remove the dumm node (null)
+                clientFiles.getRoot().getChildren().clear();
+                for(File x : subfiles){
+                    ClientFile aClientFile = new ClientFile(x);
+                    TreeItem<ClientFile> childNode = new TreeItem<>(aClientFile);
+                    clientFiles.getRoot().getChildren().add(childNode);
+                    if(aClientFile.getFile().isDirectory()){
+                        childNode.getChildren().add(null);
+                    }
+                }
+            }
+        }
     }
 
     // NOTE: fileName is represented by the PATHNAME: not only its name
