@@ -87,7 +87,8 @@ public class ClientController implements Initializable, LogListener {
     // handle client FS
     private File defaultRootFile;
     // here you can CHANGE THE DEFAULT PATH for testing and fitting in your computer
-    String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
+    // String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
+    String defaultPath = System.getProperty("user.home") + File.separator + "Desktop";
 
     @FXML
     void connectServer(ActionEvent event) {
@@ -605,24 +606,17 @@ public class ClientController implements Initializable, LogListener {
             return;
         }
         appendText(fileName);
-        File file = new File(defaultRootFile, fileName);
 
-        // RULE: restrict the access of files to the defaultPath only: refused canonical paths
-        // Disclaimer: when you pass an absolute path to *fileName*. It may not behave correctly, even if it's within the chosen FS -> will be discussed in the report
-        // Usage: root/hihi/vang.txt -> put hihi/vang.txt to upload the file
-        String canonical = file.getCanonicalPath();
-        String root = defaultRootFile.getCanonicalPath();
-        String separator = File.separator;
-
-        if (!canonical.startsWith(root + separator)) {
-            appendText("Access denied: files must be inside the current root!");
-            appendText("Usage: yourRoot/a/pickedFile -> put a/pickedFile");
+        // create a file passing the fileName to get the name at the end
+        File desiredFile;
+        if(fileName.equals("")){
+            appendText("Please input a file!");
             return;
         }
+        else desiredFile = new File(fileName);
 
-        appendText(canonical);
-
-        if(file.exists()) {
+        if(pickedClientFile != null){
+            File file = pickedClientFile.getFile();
             // still need to handle if this is a dir name, not a file name
             if(file.isDirectory()){
                 appendText("'" + fileName + "' is a directory. Please choose a file to upload.");
@@ -642,11 +636,11 @@ public class ClientController implements Initializable, LogListener {
             }
             
             // extract the last name only
-            client.put(file.getName(), fileContents);
+            // client.put(file.getName(), fileContents);
+            client.put(desiredFile.getCanonicalPath(), fileContents);
         }
-        else {
-            appendText("File not existed. Try another file! Also note that abosulute path may not be accepted");
-            appendText("Usage: yourRoot/a/pickedFile -> put a/pickedFile");
+        else{
+            appendText("Please select a file by selecting it in the client file system!");
         }
     }
 
