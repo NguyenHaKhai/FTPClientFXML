@@ -117,7 +117,7 @@ public class ClientController implements Initializable, LogListener {
             }
 
             serverFiles.setRoot(null);
-            initializeServerFiles();
+            initializeServerFiles("/");
 
         } catch (IOException e) {
             appendText("Error with connect button: " + e.getMessage());
@@ -164,7 +164,7 @@ public class ClientController implements Initializable, LogListener {
             client.disconnect();
             appendText("Disconnected from server");
             serverFiles.setRoot(null);
-            currentDir.setText("/");
+            currentDir.setText("\"/\"");
             successfulConAndLog = false;
             // pickedClientFile = null;
             pickedServerFile = null;
@@ -296,13 +296,7 @@ public class ClientController implements Initializable, LogListener {
 
             String input = commandLineInput.getText().trim(); // this means we dont allow white space at the end of files and folders
 
-            if(input.equals("bye")) {
-                client.disconnect();
-                appendText("Disconnected from server");
-                serverFiles.setRoot(null);
-                currentDir.setText("/");
-            }
-            else if(input.equals("pwd")) {
+            if(input.equals("pwd")) {
                 String rep = client.pwd();
                 appendText(rep);
             }
@@ -332,9 +326,17 @@ public class ClientController implements Initializable, LogListener {
                     String rep = client.cwd(input.substring(4));
                     appendText(rep);
                     
+                    // Update current directory display and server file tree
                     String extractedDir = getCurrentDir();
-
-                    currentDir.setText(extractedDir);
+                    if(!extractedDir.equals(currentDir.getText())){
+                        currentDir.setText(extractedDir);
+                        // Update server files tree to show the new current directory
+                        try {
+                            updateServerFiles();
+                        } catch (IOException e) {
+                            appendText("Error updating server files after CWD change the directory: " + e.getMessage());
+                        }
+                    }
                 }
                 else appendText("Invalid command!");
             }
@@ -428,14 +430,59 @@ public class ClientController implements Initializable, LogListener {
         });
     }
 
-    private void initializeServerFiles() throws IOException{
-        ServerFile rootServerFile = new ServerFile();
+    // here we have 2 options: to pass "/" as a root or to pass a MLSD line
+    private void initializeServerFiles(String rootFromMLSDLine) throws IOException{
+        ServerFile rootServerFile;
+        if(rootFromMLSDLine.equals("/")){
+             rootServerFile = new ServerFile();
+        }
+        else rootServerFile = new ServerFile(rootFromMLSDLine);
+
         TreeItem<ServerFile> root = new TreeItem<>(rootServerFile);
 
         root.getChildren().add(null);
         lazyLoadingServer(root);
 
+        serverFiles.setRoot(null);
         serverFiles.setRoot(root);
+    }
+
+    // Updates the server file tree after a CWD command changes the current directory
+    private void updateServerFiles() throws IOException {
+        String currentDirFullResponse = getCurrentDir(); // Returns "/path/to/dir" with quotes
+        
+        // Remove quotes
+        String currentDirPath = currentDirFullResponse.replace("\"", "");
+        
+        // If at root, initialize with root
+        if (currentDirPath.equals("/")) {
+            initializeServerFiles("/");
+            return;
+        }
+        
+        // Extract parent directory and current directory name
+        int lastSlashIdx = currentDirPath.lastIndexOf("/");
+        String parentPath = currentDirPath.substring(0, lastSlashIdx);
+        if (parentPath.isEmpty()) {
+            parentPath = "/";
+        }
+        String currentDirName = currentDirPath.substring(lastSlashIdx + 1);
+        
+        // Get list of parent directory
+        ArrayList<String> parentList = client.mlsd(parentPath);
+        
+        if (parentList != null && !parentList.isEmpty()) {
+            // Find the MLSD entry matching current directory
+            for (String entry : parentList) {
+                ServerFile tempFile = new ServerFile(entry);
+                if (tempFile.getName().equals(currentDirName)) {
+                    // Found the directory -> Initialize server files with this entry as root
+                    initializeServerFiles(entry);
+                    appendText("Server tree updated to: " + currentDirPath);
+                    return;
+                }
+            }
+        }
     }
 
     private void lazyLoadingClient(TreeItem<ClientFile> root){
@@ -537,10 +584,13 @@ public class ClientController implements Initializable, LogListener {
     }
 
     // method to get the full path of the server side
+    // UPDATED: do NOT include the root
     private String getFullPath(TreeItem<ServerFile> item) {
         String result = "";
         TreeItem<ServerFile> current = item;
-        while (current != null) {
+        // edge case: the item is the root itself
+        if(current == serverFiles.getRoot()) return "";
+        while (current != serverFiles.getRoot()) {
             String parentDir = current.getValue().getName() + "/";
             result = parentDir + result;
             // Move one level up
