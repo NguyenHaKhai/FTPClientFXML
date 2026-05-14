@@ -333,6 +333,7 @@ public class ClientController implements Initializable, LogListener {
                     appendText(rep);
                     
                     String extractedDir = getCurrentDir();
+
                     currentDir.setText(extractedDir);
                 }
                 else appendText("Invalid command!");
@@ -531,8 +532,7 @@ public class ClientController implements Initializable, LogListener {
             // find the closing "
             String textContainsDir = client.pwd();
             int openQuote = 0;
-            int closeQuote = 1;
-            while(textContainsDir.charAt(closeQuote) != '"') closeQuote++;
+            int closeQuote = textContainsDir.lastIndexOf("\"");
             return textContainsDir.substring(openQuote, closeQuote + 1);
     }
 
