@@ -179,7 +179,7 @@ public class ControlConnection {
 	
 	// If the file specified in the pathname exists at the server site, then its contents shall
     // be replaced by the data being transferred. (RFC959)
-	public void put(String remoteFile, byte[] data) throws IOException{
+	public boolean put(String remoteFile, byte[] data) throws IOException{
 		setBinaryMode();
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
@@ -191,10 +191,12 @@ public class ControlConnection {
 			FTPResponse finalRep = new FTPResponse(netIn.readLine(), listener);
 			listener.onLog(Integer.toString(finalRep.getCode())); // should be 226
 			listener.onLog("Successfully upload the file to server!");
+			return true;
 		}
 		else {
 			listener.onLog(uploadRep.getMessage() + " -> Closing the data connection");
 			dataCon.disconnect();
+			return false;
 		}
 	}
 	

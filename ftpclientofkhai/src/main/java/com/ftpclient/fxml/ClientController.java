@@ -150,14 +150,14 @@ public class ClientController implements Initializable, LogListener {
                 if(pickedServerFile != null && !pickedServerFile.getValue().isDirectory()){
                     client.delete(getFullPath(pickedServerFile));
                 }
-                else if(pickedServerFile.getValue().isDirectory()) appendText("Please pick a file or use Remove to remove the chosen directory!");
+                else if(pickedServerFile != null && pickedServerFile.getValue().isDirectory()) appendText("Please pick a file or use Remove to remove the chosen directory!");
                 else appendText("Click on a file in the server FS to select the one to delete!");
             }
             else{
                 appendText("Not connected");
             }
         } catch (IOException e) {
-            appendText("Error with deleteButton");
+            appendText("Error with deleteButton: " + e.getMessage());
         }
     }
 
@@ -204,14 +204,14 @@ public class ClientController implements Initializable, LogListener {
                 if(pickedServerFile != null && pickedServerFile.getValue().isDirectory()){
                     client.rmdir(getFullPath(pickedServerFile));
                 }
-                else if(!pickedServerFile.getValue().isDirectory()) appendText("Please pick a dir or use Delete to delete the chosen file!");
+                else if(pickedServerFile != null && !pickedServerFile.getValue().isDirectory()) appendText("Please pick a dir or use Delete to delete the chosen file!");
                 else appendText("Click on a dir in the server FS to select the one to remove!");
             }
             else{
                 appendText("Not connected");
             }
         } catch (IOException e) {
-            appendText("Error with removeButton");
+            appendText("Error with removeButton: " + e.getMessage());
         }
     }
 
@@ -493,6 +493,7 @@ public class ClientController implements Initializable, LogListener {
                     // Found the directory -> Initialize server files with this entry as root
                     initializeServerFiles(entry);
                     appendText("Server tree updated to: " + currentDirPath);
+                    pickedServerFile = null;
                     return;
                 }
             }
@@ -685,7 +686,7 @@ public class ClientController implements Initializable, LogListener {
         }
     }
 
-    // NOTE: fileName is represented by the PATHNAME: not only its name
+    // NOTE: fileName: absolute PATHNAME to the file: not its name!
     private void implementPut(String fileName) throws IOException{
 
         // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
@@ -697,18 +698,18 @@ public class ClientController implements Initializable, LogListener {
         appendText(fileName);
 
         // create a file passing the fileName to get the name at the end
-        File desiredFile;
+        // File desiredFile;
         if(fileName.equals("")){
             appendText("Please input a file!");
             return;
         }
-        else desiredFile = new File(fileName);
+        // else desiredFile = new File(fileName);
 
         if(pickedClientFile != null){
             File file = pickedClientFile.getFile();
             // still need to handle if this is a dir name, not a file name
             if(file.isDirectory()){
-                appendText("'" + fileName + "' is a directory. Please choose a file to upload.");
+                appendText("'" + pickedClientFile + "' is a directory. Please choose a file to upload.");
                 commandLineInput.clear();
                 return;
             }
@@ -731,7 +732,12 @@ public class ClientController implements Initializable, LogListener {
             
             // extract the last name only
             // client.put(file.getName(), fileContents);
-            client.put(desiredFile.getCanonicalPath(), fileContents);
+            boolean putSuccessful = client.put(fileName, fileContents);
+
+            // Update the server tree when put is successful
+            if(putSuccessful){
+                // update the tree if it's expanded
+            }
         }
         else{
             appendText("Please select a file by selecting it in the client file system!");
