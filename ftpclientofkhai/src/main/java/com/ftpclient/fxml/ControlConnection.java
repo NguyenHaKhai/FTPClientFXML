@@ -200,19 +200,22 @@ public class ControlConnection {
 		}
 	}
 	
-	public void delete(String remoteFile) throws IOException{
+	public boolean delete(String remoteFile) throws IOException{
 		FTPResponse rep = sendCommand("DELE " + remoteFile);
 		listener.onLog(rep.getMessage());
+		return rep.isSuccess();
 	}
 	
-	public void mkdir(String dirname) throws IOException{
+	public boolean mkdir(String dirname) throws IOException{
 		FTPResponse rep = sendCommand("MKD " + dirname);
 		listener.onLog(rep.getMessage());
+		return rep.isSuccess();
 	}
 	
-	public void rmdir(String dirname) throws IOException{
+	public boolean rmdir(String dirname) throws IOException{
 		FTPResponse rep = sendCommand("RMD " + dirname);
 		listener.onLog(rep.getMessage());
+		return rep.isSuccess();
 	}
 	
     public boolean isConnected(){

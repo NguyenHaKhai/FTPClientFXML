@@ -7,6 +7,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.ResourceBundle;
 
 import javafx.application.Platform;
@@ -93,7 +95,7 @@ public class ClientController implements Initializable, LogListener {
     // here you can CHANGE THE DEFAULT PATH for testing and fitting in your computer
     // String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
     String defaultPath = System.getProperty("user.home") + File.separator + "Desktop";
-
+    private Map<String, TreeItem<ServerFile>> serverDirNodeMap = new HashMap<>();
     @FXML
     void connectServer(ActionEvent event) {
         try {
@@ -133,13 +135,16 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 dirToCreate = newDir.getText();
-                client.mkdir(dirToCreate);
+                boolean createSuccessful = client.mkdir(dirToCreate);
+                if(createSuccessful){
+                    updateChangedDirServer(dirToCreate);
+                }
             }
             else{
                 appendText("Not connected");
             }
         } catch (IOException e) {
-            appendText("Error with createButton");
+            appendText("Error with createButton " + e.getMessage());
         }
     }
 
@@ -148,7 +153,10 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 if(pickedServerFile != null && !pickedServerFile.getValue().isDirectory()){
-                    client.delete(getFullPath(pickedServerFile));
+                    String fileName = getFullPath(pickedServerFile);
+                    boolean deleteSuccessful = client.delete(fileName);
+
+                    if(deleteSuccessful) updateChangedDirServer(fileName);
                 }
                 else if(pickedServerFile != null && pickedServerFile.getValue().isDirectory()) appendText("Please pick a file or use Remove to remove the chosen directory!");
                 else appendText("Click on a file in the server FS to select the one to delete!");
@@ -168,7 +176,7 @@ public class ClientController implements Initializable, LogListener {
             client.disconnect();
             appendText("Disconnected from server");
             serverFiles.setRoot(null);
-            currentDir.setText("\"/\"");
+            currentDir.setText("/");
             successfulConAndLog = false;
             // pickedClientFile = null;
             pickedServerFile = null;
@@ -202,7 +210,13 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 if(pickedServerFile != null && pickedServerFile.getValue().isDirectory()){
-                    client.rmdir(getFullPath(pickedServerFile));
+                    String fileName = getFullPath(pickedServerFile);
+                    boolean removeSuccessful = client.rmdir(fileName);
+
+                    if(removeSuccessful) {
+                        serverDirNodeMap.remove(fileName); // fileName is a relative path
+                        updateChangedDirServer(fileName); 
+                    }               
                 }
                 else if(pickedServerFile != null && !pickedServerFile.getValue().isDirectory()) appendText("Please pick a dir or use Delete to delete the chosen file!");
                 else appendText("Click on a dir in the server FS to select the one to remove!");
@@ -280,11 +294,8 @@ public class ClientController implements Initializable, LogListener {
         try {
             if(client != null && successfulConAndLog){
                 if(pickedClientFile != null){
-                    String currentDirFullResponse = getCurrentDir(); // Returns "/path/to/dir" with quotes
-                    
                     fileNametoUpload = uploadFileName.getText();
-                    // Remove quotes and add the file name desired on the server side
-                    String absolutePathToUploadFile = currentDirFullResponse.replace("\"", "") + File.separator + fileNametoUpload;
+                    String absolutePathToUploadFile = currentDir.getText() + "/" + fileNametoUpload;
 
                     implementPut(absolutePathToUploadFile);
                 }
@@ -339,11 +350,11 @@ public class ClientController implements Initializable, LogListener {
                     String rep = client.cwd(input.substring(4));
                     appendText(rep);
                     
-                    // Update current directory display and server file tree
+                    // update current directory display and server file tree
                     String extractedDir = getCurrentDir();
                     if(!extractedDir.equals(currentDir.getText())){
                         currentDir.setText(extractedDir);
-                        // Update server files tree to show the new current directory
+                        // update server files tree to show the new current directory
                         try {
                             updateServerFiles();
                         } catch (IOException e) {
@@ -368,15 +379,54 @@ public class ClientController implements Initializable, LogListener {
                 else appendText("Invalid command!");
             }
             else if(input.length() >= 6 && input.substring(0,5).equals("mkdir")) {
-                if(input.charAt(5) == ' ') client.mkdir(input.substring(6));
+                if(input.charAt(5) == ' '){
+                    // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
+                    String fileName = input.substring(6);
+                    if(fileName.endsWith("/")){
+                        appendText("No trailing / please!");
+                        return;
+                    }
+                    boolean createSuccessful = client.mkdir(fileName);
+                    if(createSuccessful){
+                        updateChangedDirServer(fileName);
+                    }
+                }
                 else appendText("Invalid command!");
             }
             else if(input.length() >= 6 && input.substring(0,5).equals("rmdir")) {
-                if(input.charAt(5) == ' ') client.rmdir(input.substring(6));
+                if(input.charAt(5) == ' ') {
+                    // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
+                    String fileName = input.substring(6);
+                    if(fileName.endsWith("/")){
+                        appendText("No trailing / please!");
+                        return;
+                    }
+                    boolean removeSuccessful = client.rmdir(fileName);
+                    if(removeSuccessful){
+                        String relativeFileName; // also the key
+                        if(fileName.contains("/")){
+                            relativeFileName = normalizeToRelativePath(fileName);
+                        }
+                        else relativeFileName = "";
+                        serverDirNodeMap.remove(relativeFileName);
+                        updateChangedDirServer(fileName);
+                    }
+                }
                 else appendText("Invalid command!");
             }
             else if(input.length() >= 7 && input.substring(0,6).equals("delete")) {
-                if(input.charAt(6) == ' ') client.delete(input.substring(7));
+                if(input.charAt(6) == ' ') {
+                    // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
+                    String fileName = input.substring(6);
+                    if(fileName.endsWith("/")){
+                        appendText("No trailing / please!");
+                        return;
+                    }
+                    boolean deleteSuccessful = client.delete(input.substring(7));
+                    if(deleteSuccessful){
+                        updateChangedDirServer(fileName);
+                    }
+                }
                 else appendText("Invalid command!");
             }
             else {
@@ -393,7 +443,6 @@ public class ClientController implements Initializable, LogListener {
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
-        // throw new UnsupportedOperationException("Unimplemented method 'initialize'");
         appendText("Controller initialized");
 
         // here we only initial user file system, since we only get the server file system
@@ -459,22 +508,20 @@ public class ClientController implements Initializable, LogListener {
 
         serverFiles.setRoot(null);
         serverFiles.setRoot(root);
+        serverDirNodeMap.put(getFullPath(root), root);
     }
 
-    // Updates the server file tree after a CWD command changes the current directory
-    private void updateServerFiles() throws IOException {
-        String currentDirFullResponse = getCurrentDir(); // Returns "/path/to/dir" with quotes
+    // updates the server file tree after a CWD command changes the current directory
+    private void updateServerFiles() throws IOException {        
+        String currentDirPath = currentDir.getText();
         
-        // Remove quotes
-        String currentDirPath = currentDirFullResponse.replace("\"", "");
-        
-        // If at root, initialize with root
+        // if at root, initialize with root
         if (currentDirPath.equals("/")) {
             initializeServerFiles("/");
             return;
         }
         
-        // Extract parent directory and current directory name
+        // extract parent directory and current directory name
         int lastSlashIdx = currentDirPath.lastIndexOf("/");
         String parentPath = currentDirPath.substring(0, lastSlashIdx);
         if (parentPath.isEmpty()) {
@@ -482,15 +529,16 @@ public class ClientController implements Initializable, LogListener {
         }
         String currentDirName = currentDirPath.substring(lastSlashIdx + 1);
         
-        // Get list of parent directory
+        // get list of parent directory
         ArrayList<String> parentList = client.mlsd(parentPath);
         
         if (parentList != null && !parentList.isEmpty()) {
-            // Find the MLSD entry matching current directory
+            // find the MLSD entry matching current directory
             for (String entry : parentList) {
                 ServerFile tempFile = new ServerFile(entry);
                 if (tempFile.getName().equals(currentDirName)) {
-                    // Found the directory -> Initialize server files with this entry as root
+                    // found the directory -> initialize server files with this entry as root
+                    serverDirNodeMap.clear(); // clear the hashmap before initializing new tree
                     initializeServerFiles(entry);
                     appendText("Server tree updated to: " + currentDirPath);
                     pickedServerFile = null;
@@ -498,6 +546,78 @@ public class ClientController implements Initializable, LogListener {
                 }
             }
         }
+    }
+
+    // update the server tree after successful operation of put, rmdir, mkdir, delete
+    private void updateChangedDirServer(String fileName){
+        // two scenarios: user input a filename only and a dir
+
+        // filename only -> cannot resolve to a File, since it will attach the local path to it -> have to look for "/" first
+        Boolean pathName = fileName.contains("/");
+        TreeItem<ServerFile> changedNode;
+        if(!pathName){
+            // filename only
+            changedNode = serverFiles.getRoot();
+        }
+        else {
+            // the pathname is provided
+            int lastSlashIdx = fileName.lastIndexOf("/");
+            String parentPath;
+            if(lastSlashIdx == 0){
+                parentPath = "/"; // edge case: root
+            }
+            else parentPath = fileName.substring(0, lastSlashIdx);
+
+            // resolve to relative path
+            String relativeParentPath = normalizeToRelativePath(parentPath);
+            changedNode = serverDirNodeMap.get(relativeParentPath);
+        }
+
+        // refresh
+        // check if the changed dir is expanded -> only need to handle this if it's expanded
+        if(changedNode != null && changedNode.isExpanded()){
+            appendText("Update in" + changedNode.getValue() + "!");
+            try {
+                // fetch the new list from the server: make sure pass the full path to mlsd command
+                ArrayList<String> subFiles = client.mlsd(getFullPath(changedNode));
+                
+                if (subFiles != null && !subFiles.isEmpty()) {
+                    // clear the dummy node
+                    changedNode.getChildren().clear();
+                    for (String fileInfo : subFiles) {
+                        ServerFile aServerFile = new ServerFile(fileInfo);
+                        TreeItem<ServerFile> childNode = new TreeItem<>(aServerFile);
+                        
+                        changedNode.getChildren().add(childNode);
+                        
+                        // continue to add null to subdirs
+                        if (aServerFile.isDirectory()) {
+                            childNode.getChildren().add(null);
+                            serverDirNodeMap.put(getFullPath(childNode), childNode); // this line is intended for create(mkdir)
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                appendText("Error with updateChangedDir: " + e.getMessage());
+            }
+        }
+        else if(changedNode == null) appendText("Null received in updateChangedDirServer()");
+    }
+
+    private String normalizeToRelativePath(String pathname){
+        // edge case: pathname is "/"
+        if(pathname.equals("/")) return "";
+        // check if the path is relative or absolute
+        String currentDirectory = currentDir.getText();
+        boolean isAbsolutePath = pathname.startsWith(currentDirectory);
+        if(isAbsolutePath){
+            String relative = pathname.substring(currentDirectory.length());
+            if(relative.startsWith("/")) {
+                relative = relative.substring(1);
+            }
+            return relative;
+        }
+        else return pathname;
     }
 
     private void lazyLoadingClient(TreeItem<ClientFile> root){
@@ -528,7 +648,7 @@ public class ClientController implements Initializable, LogListener {
             }
         });
 
-        // Now we try to deal with updates from external sources
+        // now we try to deal with updates from external sources
         root.addEventHandler(TreeItem.branchCollapsedEvent(), (TreeItem.TreeModificationEvent<ClientFile> event) -> {
             // TreeItem<ClientFile> source = (TreeItem<ClientFile>) ((TreeItem.TreeModificationEvent<?>) event).getTreeItem(); 
             TreeItem<ClientFile> source = event.getTreeItem();
@@ -538,10 +658,10 @@ public class ClientController implements Initializable, LogListener {
         });
     }
 
-    // Call after connecting(click the connect button)
+    // call after connecting(click the connect button)
     private void lazyLoadingServer(TreeItem<ServerFile> root) {
         // implement lazy loading for server
-        // Handle expansion events
+        // handle expansion events
         root.addEventHandler(TreeItem.branchExpandedEvent(), (TreeItem.TreeModificationEvent<ServerFile> event)  -> {
             // TreeItem<ServerFile> source = (TreeItem<ServerFile>) ((TreeItem.TreeModificationEvent<?>) event).getTreeItem(); 
             TreeItem<ServerFile> source = event.getTreeItem();
@@ -551,11 +671,11 @@ public class ClientController implements Initializable, LogListener {
                 appendText("Fetching children from server for: " + triggeredFileItem + ". Collapse and Open again to see updated changes");
                 
                 try {
-                    // Fetch the new list from the server: make sure pass the full path to mlsd command
+                    // fetch the new list from the server: make sure pass the full path to mlsd command
                     ArrayList<String> subFiles = client.mlsd(getFullPath(source));
                     
                     if (subFiles != null && !subFiles.isEmpty()) {
-                        // Clear the dummy node
+                        // clear the dummy node
                         source.getChildren().clear();
                         for (String fileInfo : subFiles) {
                             ServerFile aServerFile = new ServerFile(fileInfo);
@@ -566,7 +686,7 @@ public class ClientController implements Initializable, LogListener {
                             // continue to add null to subdirs
                             if (aServerFile.isDirectory()) {
                                 childNode.getChildren().add(null);
-                                // lazyLoadingServer(childNode);
+                                serverDirNodeMap.put(getFullPath(childNode), childNode);
                             }
                         }
                     }
@@ -581,7 +701,7 @@ public class ClientController implements Initializable, LogListener {
             // check for this line
             // TreeItem<ServerFile> source = (TreeItem<ServerFile>) ((TreeItem.TreeModificationEvent<?>) event).getTreeItem(); 
             TreeItem<ServerFile> source = event.getTreeItem();
-            // Clear children and add dummy node back
+            // clear children and add dummy node back
             source.getChildren().clear();
             source.getChildren().add(null);
         });
@@ -595,7 +715,7 @@ public class ClientController implements Initializable, LogListener {
             String textContainsDir = client.pwd();
             int openQuote = 0;
             int closeQuote = textContainsDir.lastIndexOf("\"");
-            return textContainsDir.substring(openQuote, closeQuote + 1);
+            return textContainsDir.substring(openQuote + 1, closeQuote);
     }
 
     // method to get the full path of the server side
@@ -604,11 +724,11 @@ public class ClientController implements Initializable, LogListener {
         String result = "";
         TreeItem<ServerFile> current = item;
         // edge case: the item is the root itself
-        if(current == serverFiles.getRoot()) return "";
+        if(current == serverFiles.getRoot()) return result;
         while (current != serverFiles.getRoot()) {
             String parentDir = current.getValue().getName() + "/";
             result = parentDir + result;
-            // Move one level up
+            // move one level up
             current = current.getParent();
         }
         return result.substring(0, result.length() - 1); // discard the trailing "/"
@@ -660,7 +780,7 @@ public class ClientController implements Initializable, LogListener {
             fos.write(fileBytes);
         }
         
-        // Show user the current dir
+        // show user the current dir
         // String userDir = System.getProperty("user.dir");
         appendText("File is successfully mounted at: " + defaultPath);
 
@@ -692,7 +812,6 @@ public class ClientController implements Initializable, LogListener {
         // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
         if(fileName.endsWith("/")){
             appendText("No trailing / please!");
-            appendText("Usage: yourRoot/a/pickedFile -> put a/pickedFile");
             return;
         }
         appendText(fileName);
@@ -703,7 +822,6 @@ public class ClientController implements Initializable, LogListener {
             appendText("Please input a file!");
             return;
         }
-        // else desiredFile = new File(fileName);
 
         if(pickedClientFile != null){
             File file = pickedClientFile.getFile();
@@ -737,6 +855,7 @@ public class ClientController implements Initializable, LogListener {
             // Update the server tree when put is successful
             if(putSuccessful){
                 // update the tree if it's expanded
+                updateChangedDirServer(fileName);
             }
         }
         else{
