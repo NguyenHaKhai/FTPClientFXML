@@ -156,7 +156,9 @@ public class ClientController implements Initializable, LogListener {
                     String fileName = getFullPath(pickedServerFile);
                     boolean deleteSuccessful = client.delete(fileName);
 
-                    if(deleteSuccessful) updateChangedDirServer(fileName);
+                    if(deleteSuccessful) {
+                        updateChangedDirServer(fileName);
+                    }
                 }
                 else if(pickedServerFile != null && pickedServerFile.getValue().isDirectory()) appendText("Please pick a file or use Remove to remove the chosen directory!");
                 else appendText("Click on a file in the server FS to select the one to delete!");
@@ -417,12 +419,12 @@ public class ClientController implements Initializable, LogListener {
             else if(input.length() >= 7 && input.substring(0,6).equals("delete")) {
                 if(input.charAt(6) == ' ') {
                     // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
-                    String fileName = input.substring(6);
+                    String fileName = input.substring(7);
                     if(fileName.endsWith("/")){
                         appendText("No trailing / please!");
                         return;
                     }
-                    boolean deleteSuccessful = client.delete(input.substring(7));
+                    boolean deleteSuccessful = client.delete(fileName);
                     if(deleteSuccessful){
                         updateChangedDirServer(fileName);
                     }
@@ -550,6 +552,8 @@ public class ClientController implements Initializable, LogListener {
 
     // update the server tree after successful operation of put, rmdir, mkdir, delete
     private void updateChangedDirServer(String fileName){
+        // clear up the heading / if there are more than 2
+        fileName = fileName.replaceAll("/{2,}", "/");
         // two scenarios: user input a filename only and a dir
 
         // filename only -> cannot resolve to a File, since it will attach the local path to it -> have to look for "/" first
@@ -576,7 +580,7 @@ public class ClientController implements Initializable, LogListener {
         // refresh
         // check if the changed dir is expanded -> only need to handle this if it's expanded
         if(changedNode != null && changedNode.isExpanded()){
-            appendText("Update in" + changedNode.getValue() + "!");
+            appendText("Update in: " + changedNode.getValue());
             try {
                 // fetch the new list from the server: make sure pass the full path to mlsd command
                 ArrayList<String> subFiles = client.mlsd(getFullPath(changedNode));
@@ -596,6 +600,10 @@ public class ClientController implements Initializable, LogListener {
                             serverDirNodeMap.put(getFullPath(childNode), childNode); // this line is intended for create(mkdir)
                         }
                     }
+                }
+                else if(subFiles != null && subFiles.isEmpty()) {
+                    changedNode.getChildren().clear();
+                    changedNode.getChildren().add(null);
                 }
             } catch (IOException e) {
                 appendText("Error with updateChangedDir: " + e.getMessage());
