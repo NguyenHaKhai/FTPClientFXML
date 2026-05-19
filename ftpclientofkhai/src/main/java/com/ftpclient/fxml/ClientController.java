@@ -454,20 +454,6 @@ public class ClientController implements Initializable, LogListener {
 
         TreeItem<ClientFile> clientRoot = new TreeItem<>(defaultRootFileItem);
 
-        // File[] subfiles = defaultRootFileItem.getFile().listFiles();    
-        // // added check for empty array otw it will disappear the triangle!
-        // if(subfiles != null && subfiles.length != 0){
-        //     for(File x : subfiles){
-        //         ClientFile aClientFile = new ClientFile(x);
-        //         TreeItem<ClientFile> childNode = new TreeItem<>(aClientFile);
-        //         clientRoot.getChildren().add(childNode);
-        //         if(aClientFile.getFile().isDirectory()){
-        //             childNode.getChildren().add(null);
-        //             lazyLoadingClient(childNode); // recursively call the method for the child node also
-        //         }
-        //     }
-        // }
-
         clientRoot.getChildren().add(null);
         lazyLoadingClient(clientRoot);
 
@@ -792,7 +778,6 @@ public class ClientController implements Initializable, LogListener {
         // String userDir = System.getProperty("user.dir");
         appendText("File is successfully mounted at: " + defaultPath);
 
-        // TODO: update the client file when successfully mount a file
         // check if the root is expanded -> only need to handle this if it's expanded
         if(clientFiles.getRoot().isExpanded()){
             appendText("Update in" + defaultPath + "!");
