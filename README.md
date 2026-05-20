@@ -31,4 +31,6 @@ In the project folder, copy the **ABSOLUTE** path of pom.xml and run:
 mvn javafx:run -f “/path/to/ftpclientofkhai/pom.xml”
 ```
 
+I confirm that this submission is my own work. I did not copy code from AI tools, classmates, or online repositories.
+
 
