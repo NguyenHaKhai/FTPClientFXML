@@ -623,6 +623,10 @@ public class ClientController implements Initializable, LogListener {
         else if(changedNode == null) appendText("Null received in updateChangedDirServer()");
     }
 
+    /**
+     * Method used to convert absolute path to relative path
+     * @param pathname the path to normalize
+     */
     private String normalizeToRelativePath(String pathname){
         // edge case: pathname is "/"
         if(pathname.equals("/")) return "";
@@ -639,6 +643,11 @@ public class ClientController implements Initializable, LogListener {
         else return pathname;
     }
 
+    /**
+     * Method used to build client file system. This is implemented by adding a null child to folders, and list all subdir and subfile when expanded.
+     * Also once the user closes the folder, it clears the list and adds the null child again
+     * @param root the client root
+     */
     private void lazyLoadingClient(TreeItem<ClientFile> root){
         // implement lazy loading for client
         root.addEventHandler(TreeItem.branchExpandedEvent(), (TreeItem.TreeModificationEvent<ClientFile> event) -> {
@@ -671,13 +680,18 @@ public class ClientController implements Initializable, LogListener {
         root.addEventHandler(TreeItem.branchCollapsedEvent(), (TreeItem.TreeModificationEvent<ClientFile> event) -> {
             // TreeItem<ClientFile> source = (TreeItem<ClientFile>) ((TreeItem.TreeModificationEvent<?>) event).getTreeItem(); 
             TreeItem<ClientFile> source = event.getTreeItem();
-            // simply clear its children and add dumm children to it again :)?
+            // simply clear its children and add dumm children to it again
             source.getChildren().clear();
             source.getChildren().add(null);
         });
     }
 
-    // call after connecting(click the connect button)
+    /**
+     * Method used to build server file system. This is implemented by adding a null child to folders, and list all subdir and subfile when expanded the using MLSD command.
+     * Also once the user closes the folder, it clears the list and adds the null child again.
+     * The method is called after connecting(click the connect button)
+     * @param root the server root
+     */
     private void lazyLoadingServer(TreeItem<ServerFile> root) {
         // implement lazy loading for server
         // handle expansion events
@@ -726,6 +740,10 @@ public class ClientController implements Initializable, LogListener {
         });
     }
 
+    /**
+     * Method used to get the current dir of the server file system
+     * @throws IOException failed to get the current dir of the server file system
+     */
     private String getCurrentDir() throws IOException{
             // 257<space>"<directory-name>"<space><commentary>
             // so we try to parse the directory-name
@@ -737,8 +755,11 @@ public class ClientController implements Initializable, LogListener {
             return textContainsDir.substring(openQuote + 1, closeQuote);
     }
 
-    // method to get the full path of the server side
-    // UPDATED: do NOT include the root
+    /**
+     * Method used to get the full path of the server side of one specific file.
+     * This path however does NOT include the root
+     * @param item the file to extract the path
+     */
     private String getFullPath(TreeItem<ServerFile> item) {
         String result = "";
         TreeItem<ServerFile> current = item;
@@ -753,9 +774,12 @@ public class ClientController implements Initializable, LogListener {
         return result.substring(0, result.length() - 1); // discard the trailing "/"
     }
 
-    // NOTE: fileName can be represented by the PATHNAME: not only its name
-    // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
+    /**
+     * Method used to download a file from the server file system
+     * @param fileName the file to get from the server file system. NOTE: fileName can be represented by the PATHNAME: not only its name
+     */
     private void implementGet(String fileName) throws IOException{
+        // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
         if(fileName.endsWith("/")){
             appendText("No trailing / please!");
             return;
@@ -824,9 +848,11 @@ public class ClientController implements Initializable, LogListener {
         }
     }
 
-    // NOTE: fileName: absolute PATHNAME to the file: not its name!
+    /**
+     * Method used to upload a file from the client file system to server file system
+     * @param fileName the file to put to the server file system. NOTE: fileName can be represented by the PATHNAME: not only its name
+     */
     private void implementPut(String fileName) throws IOException{
-
         // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
         if(fileName.endsWith("/")){
             appendText("No trailing / please!");
