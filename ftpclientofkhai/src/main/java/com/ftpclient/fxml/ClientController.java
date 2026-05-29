@@ -626,6 +626,7 @@ public class ClientController implements Initializable, LogListener {
     /**
      * Method used to convert absolute path to relative path
      * @param pathname the path to normalize
+     * @return the relative path name
      */
     private String normalizeToRelativePath(String pathname){
         // edge case: pathname is "/"
@@ -743,6 +744,7 @@ public class ClientController implements Initializable, LogListener {
     /**
      * Method used to get the current dir of the server file system
      * @throws IOException failed to get the current dir of the server file system
+     * @return the current dir on the server side
      */
     private String getCurrentDir() throws IOException{
             // 257<space>"<directory-name>"<space><commentary>
@@ -759,6 +761,7 @@ public class ClientController implements Initializable, LogListener {
      * Method used to get the full path of the server side of one specific file.
      * This path however does NOT include the root
      * @param item the file to extract the path
+     * @return the full path excluding the root
      */
     private String getFullPath(TreeItem<ServerFile> item) {
         String result = "";
