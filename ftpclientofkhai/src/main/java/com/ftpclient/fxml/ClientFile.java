@@ -2,6 +2,9 @@ package com.ftpclient.fxml;
 
 import java.io.File;
 
+/**
+ * Class represents a file on the client file system.
+ */
 public class ClientFile {
     private File file;
 

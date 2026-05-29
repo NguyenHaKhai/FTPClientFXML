@@ -79,23 +79,37 @@ public class ClientController implements Initializable, LogListener {
     private TextField usernameEntered;
 
     private ControlConnection client;
+
     private String host;
+
     private int portNumber;
+
     private String username;
+
     private String password;
+
     private String dirToCreate;
+
     private String fileNametoUpload;
+
     private Boolean successfulConAndLog = false; // indicate the user successfully connect and log in
+
     // here we should understand that dir is also a file(a special one)
     // so that we can use this to pass to delete and rmdir command
     private ClientFile pickedClientFile = null;
     private TreeItem<ServerFile> pickedServerFile = null;
+    
     // handle client FS
     private File defaultRootFile;
+
     // here you can CHANGE THE DEFAULT PATH for testing and fitting in your computer
     // String defaultPath = System.getProperty("user.home") + File.separator + "Downloads";
-    String defaultPath = System.getProperty("user.home") + File.separator + "Desktop";
+    // String defaultPath = System.getProperty("user.home") + File.separator + "Desktop";
+    String defaultPath = System.getProperty("user.home"); // change as you need(examples above)
+
+    // for refresh method
     private Map<String, TreeItem<ServerFile>> serverDirNodeMap = new HashMap<>();
+
     @FXML
     void connectServer(ActionEvent event) {
         try {
@@ -481,8 +495,13 @@ public class ClientController implements Initializable, LogListener {
         });
     }
 
-    // here we have 2 options: to pass "/" as a root or to pass a MLSD line
+    /**
+     * Method used to initialize the server file system when user connects
+     * @param rootFromMLSDLine the string root parsed from MLSD command
+     * @throws IOException failed to initialize the server tree
+     */
     private void initializeServerFiles(String rootFromMLSDLine) throws IOException{
+        // here we have 2 options: to pass "/" as a root or to pass a MLSD line
         ServerFile rootServerFile;
         if(rootFromMLSDLine.equals("/")){
              rootServerFile = new ServerFile();
@@ -499,7 +518,10 @@ public class ClientController implements Initializable, LogListener {
         serverDirNodeMap.put(getFullPath(root), root);
     }
 
-    // updates the server file tree after a CWD command changes the current directory
+    /**
+     * Method used to update the server file tree after a CWD command changes the current directory
+     * @throws IOException failed to update the tree when using CWD command
+     */
     private void updateServerFiles() throws IOException {        
         String currentDirPath = currentDir.getText();
         
@@ -536,7 +558,10 @@ public class ClientController implements Initializable, LogListener {
         }
     }
 
-    // update the server tree after successful operation of put, rmdir, mkdir, delete
+    /**
+     *  Method used to update the server tree after successful operation of put, rmdir, mkdir, delete
+     * @param fileName the file name that caused the change to the tree
+     */
     private void updateChangedDirServer(String fileName){
         // clear up the heading / if there are more than 2
         fileName = fileName.replaceAll("/{2,}", "/");

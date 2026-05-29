@@ -1,5 +1,8 @@
 package com.ftpclient.fxml;
 
+/**
+ * Class represents a file on the server file system.
+*/
 public class ServerFile {
     private String name;
     private String type;
