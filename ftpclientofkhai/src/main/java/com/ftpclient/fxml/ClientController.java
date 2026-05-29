@@ -907,10 +907,17 @@ public class ClientController implements Initializable, LogListener {
         }
     }
 
+    /**
+     * Method used to log messages to the log area in the UI
+     * @param text text to display on the log area
+     */
     private void appendText(String text) {
         Platform.runLater(() -> logMess.appendText(text + "\n"));
     }
 
+    /**
+     * Method used to log messages from other classes to the log area in the UI
+     */
     @Override
     public void onLog(String message) {
         appendText(message);
