@@ -8,6 +8,9 @@ import java.io.OutputStreamWriter;
 import java.net.Socket;
 import java.util.ArrayList;
 
+/**
+ * Class represents the control connection when using FTP protocol. This is used mainly to send commands to FTP servers
+ */
 public class ControlConnection {
     private String host;
 	private int port;
@@ -25,7 +28,11 @@ public class ControlConnection {
 		listener = cc;
 	}
 	
-	// return response upon sending
+	/**
+	 * Method used to send FTP commands, deal with multiline if exists and return the FTP response
+	 * @param command the command to sent to FTP server
+	 * @return the response from server
+	 */
 	private FTPResponse sendCommand(String command) throws IOException {
 		
 		netOut.write(command + "\r\n");
@@ -35,13 +42,13 @@ public class ControlConnection {
 		while(!result.isCompleted()) {
 			result.addLine(netIn.readLine());
 		}
-		return result;
-	}
-		
-	public void setConnected(boolean state) {
-		isConnected = state;
+		return result; // return response upon sending
 	}
 	
+	/**
+	 * Method used to connect to FTP server
+	 * @throws IOException connection failed
+	 */
 	public void connect() throws IOException {
 		
 		// create the socket
@@ -66,6 +73,12 @@ public class ControlConnection {
             
 	}
 	
+	/**
+	 * Method used to login to an account
+	 * @param username username of the account
+	 * @param password password of the account
+	 * @return True if login successful, False otherwise
+	 */
 	public boolean login(String username, String password) throws IOException {
 		FTPResponse response = sendCommand("USER " + username);
 		listener.onLog(response.getMessage());
@@ -78,6 +91,10 @@ public class ControlConnection {
 		return false;
 	}
 	
+	/**
+	 * Method used to disconnect to FTP server
+	 * @throws IOException disconnection failed
+	 */
 	public void disconnect() throws IOException{
 			isConnected = false;
 
@@ -92,18 +109,33 @@ public class ControlConnection {
 			controlSocket = null;	
 	}
 	
+	/**
+	 * Method used to send PWD command to FTP server
+	 * @throws IOException failed to send the command
+	 * @return the message from server
+	 */
 	public String pwd() throws IOException {
 		FTPResponse rep =  sendCommand("PWD");
 		// listener.onLog(rep.getMessage());
 		return rep.getMessage();
 	}
 	
+	/**
+	 * Method used to send CWD command to FTP server
+	 * @throws IOException failed to send the command
+	 * @return the message from server
+	 */
 	public String cwd(String path) throws IOException {
 		FTPResponse rep = sendCommand("CWD " + path);
 		// listener.onLog(rep.getMessage());
 		return rep.getMessage();
 	}
 	
+	/**
+	 * Method used to enter PASV mode and create a data connection
+	 * @throws IOException failed to send the command
+	 * @return the data connection
+	 */
 	private DataConnection enterPASVmode() throws IOException{
 		FTPResponse rep = sendCommand("PASV");
 		listener.onLog(rep.getMessage());
@@ -117,6 +149,11 @@ public class ControlConnection {
 		}
 	}
 	
+	/**
+	 * Method used to send LIST command to FTP server
+	 * @throws IOException failed to send the message
+	 * @return the list of entries parsed from the server's response
+	 */
 	public ArrayList<String> ls(String pathname) throws IOException {
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
@@ -143,11 +180,21 @@ public class ControlConnection {
 		
 	}
 	
+	/**
+	 * Method used to enter binary mode for reliable data transfer
+	 * @throws IOException failed to send the message
+	 */
 	private void setBinaryMode() throws IOException {
 		FTPResponse binaryRequest = sendCommand("TYPE I");
 		if(binaryRequest.isSuccess()) listener.onLog("Successfully set to binary mode!");
 	}
 	
+	/**
+	 * Method used to send RETR to the FTP server
+	 * @param remoteFile the file to download from server
+	 * @throws IOException failed to send the command
+	 * @return the file contents in byte array
+	 */
 	public byte[] get(String remoteFile) throws IOException{
 		setBinaryMode();
 		DataConnection dataCon = enterPASVmode();
@@ -177,9 +224,15 @@ public class ControlConnection {
 		}
 	}
 	
-	// If the file specified in the pathname exists at the server site, then its contents shall
-    // be replaced by the data being transferred. (RFC959)
+	/**
+	 * Method used to send STOR to the FTP server
+	 * @param remoteFile the file name to upload to the server
+	 * @param data the byte contents to upload to the server
+	 * @return True if successful operation, False otherwise
+	 */
 	public boolean put(String remoteFile, byte[] data) throws IOException{
+		// If the file specified in the pathname exists at the server site, then its contents shall
+    	// be replaced by the data being transferred. (RFC959)
 		setBinaryMode();
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
@@ -200,28 +253,47 @@ public class ControlConnection {
 		}
 	}
 	
+	/**
+	 * Method used to send DELE command to FTP server
+	 * @throws IOException failed to send the command
+	 * @param remoteFile the file to delete
+	 * @return True if successful operation, False otherwise
+	 */
 	public boolean delete(String remoteFile) throws IOException{
 		FTPResponse rep = sendCommand("DELE " + remoteFile);
 		listener.onLog(rep.getMessage());
 		return rep.isSuccess();
 	}
 	
+	/**
+	 * Method used to send MKD command to FTP server
+	 * @throws IOException failed to send the command
+	 * @param dirname the dir to create
+	 * @return True if successful operation, False otherwise
+	 */
 	public boolean mkdir(String dirname) throws IOException{
 		FTPResponse rep = sendCommand("MKD " + dirname);
 		listener.onLog(rep.getMessage());
 		return rep.isSuccess();
 	}
 	
+	/**
+	 * Method used to send RMD command to FTP server
+	 * @throws IOException failed to send the command
+	 * @param dirname the dir to delete. It must be empty for successful operation
+	 * @return True if successful operation, False otherwise
+	 */
 	public boolean rmdir(String dirname) throws IOException{
 		FTPResponse rep = sendCommand("RMD " + dirname);
 		listener.onLog(rep.getMessage());
 		return rep.isSuccess();
 	}
-	
-    public boolean isConnected(){
-        return isConnected;
-    }
 
+	/**
+	 * Method used to send NLST command to FTP server
+	 * @throws IOException failed to send the message
+	 * @return the list of entries(file name only) parsed from the server's response
+	 */
 	// ! NLST command for UI
 	public ArrayList<String> nlst(String pathname) throws IOException {
 		DataConnection dataCon = enterPASVmode();
@@ -243,7 +315,11 @@ public class ControlConnection {
 		
 	}
 
-	// MLSD command for UI: defined in RFC 3659
+	/**
+	 * Method used to send MLSD command to FTP server. MLSD is defined in RFC 3659
+	 * @throws IOException failed to send the message
+	 * @return the list of entries(in a structured order) parsed from the server's response
+	 */
 	public ArrayList<String> mlsd(String pathname) throws IOException {
 		DataConnection dataCon = enterPASVmode();
 		dataCon.connect();
@@ -263,5 +339,13 @@ public class ControlConnection {
 		}
 		
 	}
+
+	public void setConnected(boolean state) {
+		isConnected = state;
+	}
+
+	public boolean isConnected(){
+        return isConnected;
+    }
 }
 
