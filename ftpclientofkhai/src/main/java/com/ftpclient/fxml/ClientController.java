@@ -496,8 +496,8 @@ public class ClientController implements Initializable, LogListener {
     }
 
     /**
-     * Method used to initialize the server file system when user connects
-     * @param rootFromMLSDLine the string root parsed from MLSD command
+     * Method used to initialize the server file system when the user connects
+     * @param rootFromMLSDLine the string root parsed from the MLSD command
      * @throws IOException failed to initialize the server tree
      */
     private void initializeServerFiles(String rootFromMLSDLine) throws IOException{
@@ -645,7 +645,7 @@ public class ClientController implements Initializable, LogListener {
     }
 
     /**
-     * Method used to build client file system. This is implemented by adding a null child to folders, and list all subdir and subfile when expanded.
+     * Method used to build client file system. This is implemented by adding a null child to folders, and listing all subdirs and subfiles when expanded.
      * Also once the user closes the folder, it clears the list and adds the null child again
      * @param root the client root
      */
@@ -688,9 +688,9 @@ public class ClientController implements Initializable, LogListener {
     }
 
     /**
-     * Method used to build server file system. This is implemented by adding a null child to folders, and list all subdir and subfile when expanded the using MLSD command.
+     * Method used to build server file system. This is implemented by adding a null child to folders, and listing all subdirs and subfiles when expanded using the MLSD command.
      * Also once the user closes the folder, it clears the list and adds the null child again.
-     * The method is called after connecting(click the connect button)
+     * The method is called after connecting (clicking the connect button)
      * @param root the server root
      */
     private void lazyLoadingServer(TreeItem<ServerFile> root) {
@@ -759,7 +759,7 @@ public class ClientController implements Initializable, LogListener {
 
     /**
      * Method used to get the full path of the server side of one specific file.
-     * This path however does NOT include the root
+     * This path, however, does NOT include the root
      * @param item the file to extract the path
      * @return the full path excluding the root
      */
@@ -779,7 +779,8 @@ public class ClientController implements Initializable, LogListener {
 
     /**
      * Method used to download a file from the server file system
-     * @param fileName the file to get from the server file system. NOTE: fileName can be represented by the PATHNAME: not only its name
+     * @param fileName the file to get from the server file system. NOTE: fileName can be represented by the PATHNAME, not only its name
+     * @throws IOException failed to download the file
      */
     private void implementGet(String fileName) throws IOException{
         // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
@@ -853,7 +854,8 @@ public class ClientController implements Initializable, LogListener {
 
     /**
      * Method used to upload a file from the client file system to server file system
-     * @param fileName the file to put to the server file system. NOTE: fileName can be represented by the PATHNAME: not only its name
+     * @param fileName the file to put to the server file system. NOTE: fileName can be represented by the PATHNAME, not only its name
+     * @throws IOException failed to upload the file
      */
     private void implementPut(String fileName) throws IOException{
         // RULE: trailing "/" is tolerant for some servers, but here I explicitly avoid it
@@ -920,6 +922,7 @@ public class ClientController implements Initializable, LogListener {
 
     /**
      * Method used to log messages from other classes to the log area in the UI
+     * @param message message to display on the log area
      */
     @Override
     public void onLog(String message) {
@@ -927,4 +930,3 @@ public class ClientController implements Initializable, LogListener {
     }
 
 }
-

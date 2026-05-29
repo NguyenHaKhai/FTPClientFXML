@@ -10,7 +10,7 @@ import java.net.Socket;
 import java.util.ArrayList;
 
 /**
- * Class represents the data connection to transfer data between FTP server and client
+ * Class represents the data connection to transfer data between an FTP server and a client
  */
 public class DataConnection {
     private String host;
@@ -78,7 +78,7 @@ public class DataConnection {
 	}
 	
 	/**
-	 * Connect to the socket that server provides in response to PASV command
+	 * Connect to the socket that the server provides in response to PASV command
 	 * @throws IOException failed to connect to the socket
 	 */
 	public void connect() throws IOException {
@@ -92,9 +92,9 @@ public class DataConnection {
 	}
 
 	/**
-	 * Method used to extract all message from the FTP server and return an array list of string
+	 * Method used to extract all messages from the FTP server and return an array list of strings
 	 * @throws IOException failed to read the contents
-	 * @return an array list of string from the server's response
+	 * @return an array list of strings from the server's response
 	 */
 	public ArrayList<String> readAllText() throws IOException {
 		// Indirect (bridged) Decorating
@@ -112,9 +112,9 @@ public class DataConnection {
 	}
 	
 	/**
-	 * Method used to extract all message from the FTP server and return file contents
+	 * Method used to extract all messages from the FTP server and return file contents
 	 * @throws IOException failed to read the contents
-	 * @return an byte array
+	 * @return a byte array
 	 */
 	public byte[] readAllBytes() throws IOException {
 		try (ByteArrayOutputStream byteArr = new ByteArrayOutputStream()) {
@@ -128,9 +128,9 @@ public class DataConnection {
 	}
 	
 	/**
-	 * Method used to send file contents to FTP server
+	 * Method used to send file contents to the FTP server
 	 * @param fileContents the byte array containing the file contents
-	 * @throws IOException failed to send to FPT server
+	 * @throws IOException failed to send to the FTP server
 	 */
 	public void writeAllBytes(byte[] fileContents) throws IOException {
 		dataOut.write(fileContents, 0, fileContents.length);

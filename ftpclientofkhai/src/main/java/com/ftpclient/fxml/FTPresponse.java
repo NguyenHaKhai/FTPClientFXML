@@ -1,7 +1,7 @@
 package com.ftpclient.fxml;
 
 /**
- * Class represents a response from FTP server
+ * Class represents a response from an FTP server
  */
 public class FTPResponse {
     // The goal is to parse the code into smaller parts to handle them better
@@ -50,7 +50,7 @@ public class FTPResponse {
 	
 	/**
 	 * Method used to tell if a response is positive
-	 * @return True if successful operation, False otherwise
+	 * @return true if successful operation, false otherwise
 	 */
 	public boolean isSuccess() {
 		int[] success = {125, 150, 200, 226, 230, 250, 257, 331, 350}; // code that signals successful operations
@@ -71,7 +71,7 @@ public class FTPResponse {
 	}
 	
 	/**
-	 * Method used to handle multiline response. It adds up line by line to get the full message
+	 * Method used to handle a multiline response. It adds up line by line to get the full message
 	 * @param line one line from the server's response
 	 */
 	public void addLine(String line) {

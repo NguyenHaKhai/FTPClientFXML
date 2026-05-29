@@ -29,9 +29,10 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send FTP commands, deal with multiline if exists and return the FTP response
-	 * @param command the command to sent to FTP server
-	 * @return the response from server
+	 * Method used to send FTP commands, deal with multiline if it exists and return the FTP response
+	 * @param command the command to send to the FTP server
+	 * @throws IOException failed to send the command
+	 * @return the response from the server
 	 */
 	private FTPResponse sendCommand(String command) throws IOException {
 		
@@ -46,7 +47,7 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to connect to FTP server
+	 * Method used to connect to the FTP server
 	 * @throws IOException connection failed
 	 */
 	public void connect() throws IOException {
@@ -77,7 +78,8 @@ public class ControlConnection {
 	 * Method used to login to an account
 	 * @param username username of the account
 	 * @param password password of the account
-	 * @return True if login successful, False otherwise
+	 * @throws IOException failed to login to the account
+	 * @return true if login successful, false otherwise
 	 */
 	public boolean login(String username, String password) throws IOException {
 		FTPResponse response = sendCommand("USER " + username);
@@ -92,7 +94,7 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to disconnect to FTP server
+	 * Method used to disconnect from the FTP server
 	 * @throws IOException disconnection failed
 	 */
 	public void disconnect() throws IOException{
@@ -110,9 +112,9 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send PWD command to FTP server
+	 * Method used to send PWD command to the FTP server
 	 * @throws IOException failed to send the command
-	 * @return the message from server
+	 * @return the message from the server
 	 */
 	public String pwd() throws IOException {
 		FTPResponse rep =  sendCommand("PWD");
@@ -121,9 +123,10 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send CWD command to FTP server
+	 * Method used to send CWD command to the FTP server
+	 * @param path the path to change to
 	 * @throws IOException failed to send the command
-	 * @return the message from server
+	 * @return the message from the server
 	 */
 	public String cwd(String path) throws IOException {
 		FTPResponse rep = sendCommand("CWD " + path);
@@ -150,7 +153,8 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send LIST command to FTP server
+	 * Method used to send LIST command to the FTP server
+	 * @param pathname the pathname to list
 	 * @throws IOException failed to send the message
 	 * @return the list of entries parsed from the server's response
 	 */
@@ -191,7 +195,7 @@ public class ControlConnection {
 	
 	/**
 	 * Method used to send RETR to the FTP server
-	 * @param remoteFile the file to download from server
+	 * @param remoteFile the file to download from the server
 	 * @throws IOException failed to send the command
 	 * @return the file contents in byte array
 	 */
@@ -228,7 +232,8 @@ public class ControlConnection {
 	 * Method used to send STOR to the FTP server
 	 * @param remoteFile the file name to upload to the server
 	 * @param data the byte contents to upload to the server
-	 * @return True if successful operation, False otherwise
+	 * @throws IOException failed to send the command
+	 * @return true if successful operation, false otherwise
 	 */
 	public boolean put(String remoteFile, byte[] data) throws IOException{
 		// If the file specified in the pathname exists at the server site, then its contents shall
@@ -254,10 +259,10 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send DELE command to FTP server
+	 * Method used to send DELE command to the FTP server
 	 * @throws IOException failed to send the command
 	 * @param remoteFile the file to delete
-	 * @return True if successful operation, False otherwise
+	 * @return true if successful operation, false otherwise
 	 */
 	public boolean delete(String remoteFile) throws IOException{
 		FTPResponse rep = sendCommand("DELE " + remoteFile);
@@ -266,10 +271,10 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send MKD command to FTP server
+	 * Method used to send MKD command to the FTP server
 	 * @throws IOException failed to send the command
 	 * @param dirname the dir to create
-	 * @return True if successful operation, False otherwise
+	 * @return true if successful operation, false otherwise
 	 */
 	public boolean mkdir(String dirname) throws IOException{
 		FTPResponse rep = sendCommand("MKD " + dirname);
@@ -278,10 +283,10 @@ public class ControlConnection {
 	}
 	
 	/**
-	 * Method used to send RMD command to FTP server
+	 * Method used to send RMD command to the FTP server
 	 * @throws IOException failed to send the command
 	 * @param dirname the dir to delete. It must be empty for successful operation
-	 * @return True if successful operation, False otherwise
+	 * @return true if successful operation, false otherwise
 	 */
 	public boolean rmdir(String dirname) throws IOException{
 		FTPResponse rep = sendCommand("RMD " + dirname);
@@ -290,7 +295,8 @@ public class ControlConnection {
 	}
 
 	/**
-	 * Method used to send NLST command to FTP server
+	 * Method used to send NLST command to the FTP server
+	 * @param pathname the pathname to list
 	 * @throws IOException failed to send the message
 	 * @return the list of entries(file name only) parsed from the server's response
 	 */
@@ -316,7 +322,8 @@ public class ControlConnection {
 	}
 
 	/**
-	 * Method used to send MLSD command to FTP server. MLSD is defined in RFC 3659
+	 * Method used to send MLSD command to the FTP server. MLSD is defined in RFC 3659
+	 * @param pathname the pathname to list
 	 * @throws IOException failed to send the message
 	 * @return the list of entries(in a structured order) parsed from the server's response
 	 */
@@ -348,4 +355,3 @@ public class ControlConnection {
         return isConnected;
     }
 }
-
