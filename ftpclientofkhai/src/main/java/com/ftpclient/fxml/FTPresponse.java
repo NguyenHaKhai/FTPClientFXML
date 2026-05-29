@@ -1,5 +1,8 @@
 package com.ftpclient.fxml;
 
+/**
+ * Class represents a response from FTP server
+ */
 public class FTPResponse {
     // The goal is to parse the code into smaller parts to handle them better
 	private int code;
@@ -45,21 +48,12 @@ public class FTPResponse {
 		return message;
 	}
 	
-	// override the current response with the next one
-	// ! may be deprecated
-	public void nextResponse(String nextRep) {
-		code = Integer.parseInt(nextRep.substring(0,3));
-		message = nextRep.substring(3).trim();
-		if(message.charAt(0) == '-') {
-			completed = false;
-			message = message.substring(1);
-		}
-		else completed = true;
-	}
-	
-	// isSuccess(): code that signals successful operations
+	/**
+	 * Method used to tell if a response is positive
+	 * @return True if successful operation, False otherwise
+	 */
 	public boolean isSuccess() {
-		int[] success = {125, 150, 200, 226, 230, 250, 257, 331, 350};
+		int[] success = {125, 150, 200, 226, 230, 250, 257, 331, 350}; // code that signals successful operations
 		for(int num : success) {
 			if(num == code) return true;
 		}
@@ -76,6 +70,10 @@ public class FTPResponse {
 		return completed;
 	}
 	
+	/**
+	 * Method used to handle multiline response. It adds up line by line to get the full message
+	 * @param line one line from the server's response
+	 */
 	public void addLine(String line) {
 		if(line == null) {
 			listener.onLog("Null String when adding lines of server response. Check again! Likely the server cuts the connection!");

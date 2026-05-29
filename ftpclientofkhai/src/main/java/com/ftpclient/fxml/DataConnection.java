@@ -9,6 +9,9 @@ import java.io.InputStreamReader;
 import java.net.Socket;
 import java.util.ArrayList;
 
+/**
+ * Class represents the data connection to transfer data between FTP server and client
+ */
 public class DataConnection {
     private String host;
 	private int port;
@@ -74,6 +77,10 @@ public class DataConnection {
 		listener = cc;
 	}
 	
+	/**
+	 * Connect to the socket that server provides in response to PASV command
+	 * @throws IOException failed to connect to the socket
+	 */
 	public void connect() throws IOException {
 		// create the socket
 		dataSocket = new Socket(host, port);
@@ -84,11 +91,16 @@ public class DataConnection {
 		dataOut = new BufferedOutputStream(dataSocket.getOutputStream());
 	}
 
+	/**
+	 * Method used to extract all message from the FTP server and return an array list of string
+	 * @throws IOException failed to read the contents
+	 * @return an array list of string from the server's response
+	 */
 	public ArrayList<String> readAllText() throws IOException {
 		// Indirect (bridged) Decorating
 		BufferedReader dataListIn = new BufferedReader(new InputStreamReader(dataIn));
 		String file = dataListIn.readLine();
-		ArrayList<String> result = new ArrayList<String>();
+		ArrayList<String> result = new ArrayList<>();
 		while(file != null) {
 			listener.onLog(file);
 			result.add(file);
@@ -99,6 +111,11 @@ public class DataConnection {
 		return result;
 	}
 	
+	/**
+	 * Method used to extract all message from the FTP server and return file contents
+	 * @throws IOException failed to read the contents
+	 * @return an byte array
+	 */
 	public byte[] readAllBytes() throws IOException {
 		try (ByteArrayOutputStream byteArr = new ByteArrayOutputStream()) {
 			byte[] buffer = new byte[8192];
@@ -110,11 +127,20 @@ public class DataConnection {
 		}
 	}
 	
+	/**
+	 * Method used to send file contents to FTP server
+	 * @param fileContents the byte array containing the file contents
+	 * @throws IOException failed to send to FPT server
+	 */
 	public void writeAllBytes(byte[] fileContents) throws IOException {
 		dataOut.write(fileContents, 0, fileContents.length);
 		dataOut.flush();
 	}
 	
+	/**
+	 * Method used to disconnect the data connection
+	 * @throws IOException failed to disconnect the data connection
+	 */
 	public void disconnect() throws IOException {
 		dataOut.close();
 		dataIn.close();
