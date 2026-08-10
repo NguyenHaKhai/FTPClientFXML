@@ -60,6 +60,9 @@ public class DataConnection {
 				}
 			}
 		}
+		if(result == null) {
+			throw new IOException("null string from result variable. Check!");
+		}
 		String[] parsed = result.split(",");
 			
 		
